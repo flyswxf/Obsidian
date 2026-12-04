@@ -1,0 +1,6 @@
+prompt: Does the person in the picture have something in their hand?
+answer: , the person in the picture is holding a bottle of water in their hand.
+keywords: bott,water,in
+Deletion (Avg.): 0.21836
+Insertion (Avg.): 0.72034
+Time (Avg.): 78.403

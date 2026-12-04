@@ -1,0 +1,6 @@
+prompt: Are the ears of the dog erect or drooping?
+answer: dog's ears are erect in the image.
+keywords: ere
+Deletion (Avg.): 0.12085
+Insertion (Avg.): 0.59488
+Time (Avg.): 81.481

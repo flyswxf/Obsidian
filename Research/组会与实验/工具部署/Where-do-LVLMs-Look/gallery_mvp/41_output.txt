@@ -1,0 +1,6 @@
+prompt: Do you see any window in this image?
+answer: , there is no window in this image. The focus is on the red mailbox, which is located on a brick wall.
+keywords: mail,brick
+Deletion (Avg.): 0.58267
+Insertion (Avg.): 0.76284
+Time (Avg.): 81.395

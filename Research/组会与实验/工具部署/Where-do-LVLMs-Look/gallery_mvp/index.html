@@ -1,0 +1,243 @@
+﻿<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<title>MMVP 热图目检</title>
+<style>body{font-family:system-ui,"Segoe UI",sans-serif;margin:24px;background:#fafafa;color:#222}
+h1{font-size:20px;margin-bottom:4px}
+.sub{color:#666;font-size:13px;margin-bottom:18px}
+.card{background:#fff;border:1px solid #e2e2e2;border-radius:10px;padding:14px 16px;margin:18px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.meta{font-size:13px;line-height:1.7;margin-bottom:10px}
+.meta code{background:#f2f2f2;padding:1px 5px;border-radius:4px}
+.di{color:#0a7;font-weight:600}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row figure{margin:0;flex:1;min-width:220px}
+.row img{width:100%;border-radius:6px;border:1px solid #ddd;display:block}
+.row figcaption{font-size:12px;color:#666;text-align:center;margin-top:5px}</style></head><body>
+<h1>MMVP 热图目检 — 原图 / iGOS+ / iGOS++（双掩码）</h1>
+<div class='sub'>LLaVA-1.5-7b · 掩码 32×32 上采样 · JET 伪彩 · <b>红=热（模型关注）</b> · 共 32 个样本</div>
+<div class='card'><div class='meta'><b>渲染说明</b>：本页热图已修正官方代码的 BGR→RGB 通道颠倒问题。<br>官方 <code>utils.py:save_heatmaps</code> 中 <code>cv2.applyColorMap</code> 返回 <b>BGR</b> 却直接交给按 <b>RGB</b> 解释的 <code>plt.imsave</code>，导致最被关注的区域被画成偏蓝、被忽略的区域偏红，方向与实际相反。此处已交换通道，恢复「红=高关注度」的常规约定（与 LeGrad / DEX-AR 一致）。<br>颜色方向已修，但 50% 半透明叠图与 min-max 拉伸仍与官方风格保持一致；<b>掩码数值与 Del / Ins 指标均未改动</b>。</div>
+</div>
+<div class='card'>
+<div class='meta'><b>#2</b>&nbsp; 提问：From which angle is this image taken?<br>回答：image is taken from a low angle, looking up at the snake as it sits on a branch.<br>关键词：<code>s,nake,as,s</code><br><span class='di'>iGOS++ Del 0.33192 / Ins 0.78191</span></div>
+<div class='row'>
+<figure><img src='2_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='2_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='2_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#5</b>&nbsp; 提问：Is the peacock&#39;s head visible in the image?<br>回答：, the peacock&#39;s head is visible in the image, as it is looking at the camera.<br>关键词：<code>visible,looking</code><br><span class='di'>iGOS++ Del 0.20637 / Ins 0.85053</span></div>
+<div class='row'>
+<figure><img src='5_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='5_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='5_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#8</b>&nbsp; 提问：What color are the flowers in the background?<br>回答：flowers in the background are pink.<br>关键词：<code>p</code><br><span class='di'>iGOS++ Del 0.61609 / Ins 0.92408</span></div>
+<div class='row'>
+<figure><img src='8_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='8_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='8_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#11</b>&nbsp; 提问：Based on the image, is the following statement correct: The spider has 8 legs?<br>回答：, the statement is incorrect. The spider in the image has 8 legs, but it is not visible in the image. The image shows a spider with a web and a yellow body, but the legs are not visible.<br>关键词：<code>sp,sp,web,yellow,body</code><br><span class='di'>iGOS++ Del 0.44612 / Ins 0.72542</span></div>
+<div class='row'>
+<figure><img src='11_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='11_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='11_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#14</b>&nbsp; 提问：How many spots are on the animal in the image?<br>回答：animal in the image has many spots on its wings.<br>关键词：<code>wings</code><br><span class='di'>iGOS++ Del 0.49919 / Ins 0.82611</span></div>
+<div class='row'>
+<figure><img src='14_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='14_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='14_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#17</b>&nbsp; 提问：Is the crocodile submerged in the water?<br>回答：, the crocodile is submerged in the water, partially hidden by the water and the surrounding vegetation.<br>关键词：<code>surrounding,veget</code><br><span class='di'>iGOS++ Del 0.39689 / Ins 0.52614</span></div>
+<div class='row'>
+<figure><img src='17_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='17_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='17_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#20</b>&nbsp; 提问：Is the following statement correct: In the image, there is one daisy that is under the shadow of a taller daisy.<br>回答：, the statement is correct. In the image, there is one daisy that is under the shadow of a taller daisy, which is casting a shadow on the ground.<br>关键词：<code>casting</code><br><span class='di'>iGOS++ Del 0.32953 / Ins 0.53186</span></div>
+<div class='row'>
+<figure><img src='20_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='20_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='20_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#23</b>&nbsp; 提问：Are there any clouds?<br>回答：, there are clouds in the sky.<br>关键词：<code>clouds</code><br><span class='di'>iGOS++ Del 0.65520 / Ins 1.05737</span></div>
+<div class='row'>
+<figure><img src='23_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='23_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='23_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#26</b>&nbsp; 提问：Is the lock locked or unlocked?<br>回答：lock is locked, as it is attached to a blue wall with a chain and a padlock.<br>关键词：<code>as,attached,blue,wall,chain</code><br><span class='di'>iGOS++ Del 0.61539 / Ins 0.82569</span></div>
+<div class='row'>
+<figure><img src='26_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='26_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='26_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#29</b>&nbsp; 提问：Are the ears of the dog erect or drooping?<br>回答：dog&#39;s ears are erect in the image.<br>关键词：<code>ere</code><br><span class='di'>iGOS++ Del 0.12085 / Ins 0.59488</span></div>
+<div class='row'>
+<figure><img src='29_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='29_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='29_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#32</b>&nbsp; 提问：Are there any words displayed on the vehicle&#39;s lightbar?<br>回答：, the vehicle&#39;s lightbar displays the word &quot;Polizei.&quot;<br>关键词：<code>displays,Pol,ize</code><br><span class='di'>iGOS++ Del 0.70120 / Ins 0.51094</span></div>
+<div class='row'>
+<figure><img src='32_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='32_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='32_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#35</b>&nbsp; 提问：What is the woman more likely to do?<br>回答：woman in the image is more likely to hit the volleyball with her racket, as she is in the middle of a game and is actively engaged in the sport. She is wearing a yellow shirt and black shorts, which indicates that she is part of a team playing volleyball. The presence of other players and the sports ball on the court further supports the idea that she is participating in a volleyball match.<br>关键词：<code>in,hit,vol,She,black,part,other</code><br><span class='di'>iGOS++ Del 0.48514 / Ins 0.64515</span></div>
+<div class='row'>
+<figure><img src='35_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='35_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='35_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#38</b>&nbsp; 提问：Are the butterfly&#39;s feet visible?<br>回答：, the butterfly&#39;s feet are visible in the image.<br>关键词：<code>visible</code><br><span class='di'>iGOS++ Del 0.34421 / Ins 0.86658</span></div>
+<div class='row'>
+<figure><img src='38_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='38_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='38_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#41</b>&nbsp; 提问：Do you see any window in this image?<br>回答：, there is no window in this image. The focus is on the red mailbox, which is located on a brick wall.<br>关键词：<code>mail,brick</code><br><span class='di'>iGOS++ Del 0.58267 / Ins 0.76284</span></div>
+<div class='row'>
+<figure><img src='41_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='41_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='41_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#45</b>&nbsp; 提问：What does the center button say?<br>回答：center button on the remote control says &quot;OK.&quot;<br>关键词：<code>on,remote,OK</code><br><span class='di'>iGOS++ Del 0.33448 / Ins 0.75467</span></div>
+<div class='row'>
+<figure><img src='45_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='45_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='45_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#49</b>&nbsp; 提问：Is the photo taken looking down from above or looking up from below?<br>回答：photo is taken looking down from above, as it shows the wine glass and the table from a higher perspective.<br>关键词：<code>wine,glass</code><br><span class='di'>iGOS++ Del 0.72952 / Ins 0.90296</span></div>
+<div class='row'>
+<figure><img src='49_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='49_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='49_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#52</b>&nbsp; 提问：The image captures a woman running from:<br>回答：image captures a woman running from a hill, with the sun setting in the background.<br>关键词：<code>capt,hill</code><br><span class='di'>iGOS++ Del 0.30323 / Ins 0.42649</span></div>
+<div class='row'>
+<figure><img src='52_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='52_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='52_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#55</b>&nbsp; 提问：Is there a knee visible in the image?<br>回答：, there is no knee visible in the image. The focus is on the man and woman hugging each other.<br>关键词：<code>focus,man,woman,h,each</code><br><span class='di'>iGOS++ Del 0.55912 / Ins 0.83560</span></div>
+<div class='row'>
+<figure><img src='55_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='55_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='55_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#58</b>&nbsp; 提问：Are the teddy bears holding hands or leaning against each other?<br>回答：teddy bears are leaning against each other, with one teddy bear wearing a black suit and the other wearing a white dress.<br>关键词：<code>we,black,suit,dress</code><br><span class='di'>iGOS++ Del 0.38599 / Ins 0.49651</span></div>
+<div class='row'>
+<figure><img src='58_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='58_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='58_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#61</b>&nbsp; 提问：Is the person weighing themselves barefoot?<br>回答：, the person is weighing themselves barefoot on the scale.<br>关键词：<code>on</code><br><span class='di'>iGOS++ Del 0.68585 / Ins 0.78134</span></div>
+<div class='row'>
+<figure><img src='61_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='61_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='61_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#65</b>&nbsp; 提问：What are the words in the image:<br>回答：words in the image are &quot;Happy Easter.&quot;<br>关键词：<code>in,H,appy,E,.&quot;</code><br><span class='di'>iGOS++ Del 0.63228 / Ins 0.95337</span></div>
+<div class='row'>
+<figure><img src='65_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='65_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='65_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#69</b>&nbsp; 提问：Is there an orange with leaves next to the cup?<br>回答：, there is no orange with leaves next to the cup. The image shows a glass of orange juice with a few orange slices on the side.<br>关键词：<code>glass,few,orange</code><br><span class='di'>iGOS++ Del 0.52948 / Ins 0.66931</span></div>
+<div class='row'>
+<figure><img src='69_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='69_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='69_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#72</b>&nbsp; 提问：Is the knife laid flat or standing up?<br>回答：knife is laid flat on the cutting board.<br>关键词：<code>cutting</code><br><span class='di'>iGOS++ Del 0.49481 / Ins 0.62698</span></div>
+<div class='row'>
+<figure><img src='72_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='72_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='72_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#75</b>&nbsp; 提问：Does the person in the picture have something in their hand?<br>回答：, the person in the picture is holding a bottle of water in their hand.<br>关键词：<code>bott,water,in</code><br><span class='di'>iGOS++ Del 0.21836 / Ins 0.72034</span></div>
+<div class='row'>
+<figure><img src='75_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='75_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='75_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#78</b>&nbsp; 提问：Are all easter eggs placed in a container (e.g nest, basket)?<br>回答：, not all the eggs are placed in a container. Some of the eggs are placed in a basket, while others are sitting on a table.<br>关键词：<code>not,sitting</code><br><span class='di'>iGOS++ Del 0.30741 / Ins 0.81348</span></div>
+<div class='row'>
+<figure><img src='78_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='78_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='78_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#82</b>&nbsp; 提问：Is the photo taken directly above the coffee or from the side?<br>回答：photo is taken directly above the coffee, providing a close-up view of the cup of coffee.<br>关键词：<code>cup</code><br><span class='di'>iGOS++ Del 0.66276 / Ins 0.77059</span></div>
+<div class='row'>
+<figure><img src='82_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='82_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='82_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#86</b>&nbsp; 提问：Are there any fruits or vegetables in the heart-shaped part of the picture?<br>回答：, there are fruits and vegetables in the heart-shaped part of the picture.<br>关键词：<code>f</code><br><span class='di'>iGOS++ Del 0.67845 / Ins 0.76410</span></div>
+<div class='row'>
+<figure><img src='86_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='86_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='86_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#89</b>&nbsp; 提问：Is there a lemon inside the drink in the cup or are all the lemons outside the drink?<br>回答：are two lemons inside the drink in the cup, and one lemon is outside the drink.<br>关键词：<code>two</code><br><span class='di'>iGOS++ Del 0.35313 / Ins 0.99113</span></div>
+<div class='row'>
+<figure><img src='89_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='89_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='89_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#93</b>&nbsp; 提问：What pattern is in the picture?<br>回答：picture features a pattern of bats and ghosts, which are often associated with Halloween.<br>关键词：<code>features,b,ats,g,hosts,often</code><br><span class='di'>iGOS++ Del 0.30053 / Ins 0.74915</span></div>
+<div class='row'>
+<figure><img src='93_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='93_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='93_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#96</b>&nbsp; 提问：Is the elderly person standing or sitting in the picture?<br>回答：elderly person is sitting on a bench in the picture.<br>关键词：<code>on</code><br><span class='di'>iGOS++ Del 0.20725 / Ins 0.71842</span></div>
+<div class='row'>
+<figure><img src='96_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='96_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='96_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#101</b>&nbsp; 提问：Is the cup placed on a surface or being held by hand?<br>回答：cup is placed on a surface, specifically on a table or a counter.<br>关键词：<code>or</code><br><span class='di'>iGOS++ Del 0.13235 / Ins 0.55693</span></div>
+<div class='row'>
+<figure><img src='101_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='101_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='101_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+<div class='card'>
+<div class='meta'><b>#104</b>&nbsp; 提问：How would you describe the background of the image?<br>回答：background of the image features a city skyline, with a large building visible in the distance.<br>关键词：<code>background,features,city</code><br><span class='di'>iGOS++ Del 0.42512 / Ins 0.76619</span></div>
+<div class='row'>
+<figure><img src='104_image.jpg' loading='lazy'><figcaption>原图</figcaption></figure>
+<figure><img src='104_iGOSplus_overlay.jpg' loading='lazy'><figcaption>iGOS+（单掩码）</figcaption></figure>
+<figure><img src='104_iGOSpp_overlay.jpg' loading='lazy'><figcaption>iGOS++（双掩码）</figcaption></figure>
+</div></div>
+</body></html>
+

@@ -1,0 +1,6 @@
+prompt: Is the crocodile submerged in the water?
+answer: , the crocodile is submerged in the water, partially hidden by the water and the surrounding vegetation.
+keywords: surrounding,veget
+Deletion (Avg.): 0.39689
+Insertion (Avg.): 0.52614
+Time (Avg.): 81.293

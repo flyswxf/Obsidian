@@ -1,0 +1,6 @@
+prompt: Is there a lemon inside the drink in the cup or are all the lemons outside the drink?
+answer: are two lemons inside the drink in the cup, and one lemon is outside the drink.
+keywords: two
+Deletion (Avg.): 0.35313
+Insertion (Avg.): 0.99113
+Time (Avg.): 78.320

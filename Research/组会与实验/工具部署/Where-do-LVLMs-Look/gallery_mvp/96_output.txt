@@ -1,0 +1,6 @@
+prompt: Is the elderly person standing or sitting in the picture?
+answer: elderly person is sitting on a bench in the picture.
+keywords: on
+Deletion (Avg.): 0.20725
+Insertion (Avg.): 0.71842
+Time (Avg.): 77.963

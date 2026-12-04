@@ -1,0 +1,6 @@
+prompt: Is the photo taken directly above the coffee or from the side?
+answer: photo is taken directly above the coffee, providing a close-up view of the cup of coffee.
+keywords: cup
+Deletion (Avg.): 0.66276
+Insertion (Avg.): 0.77059
+Time (Avg.): 77.887

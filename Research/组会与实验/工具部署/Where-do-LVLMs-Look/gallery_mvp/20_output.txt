@@ -1,0 +1,6 @@
+prompt: Is the following statement correct: In the image, there is one daisy that is under the shadow of a taller daisy.
+answer: , the statement is correct. In the image, there is one daisy that is under the shadow of a taller daisy, which is casting a shadow on the ground.
+keywords: casting
+Deletion (Avg.): 0.32953
+Insertion (Avg.): 0.53186
+Time (Avg.): 83.743

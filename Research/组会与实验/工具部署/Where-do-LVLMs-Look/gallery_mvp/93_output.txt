@@ -1,0 +1,6 @@
+prompt: What pattern is in the picture?
+answer: picture features a pattern of bats and ghosts, which are often associated with Halloween.
+keywords: features,b,ats,g,hosts,often
+Deletion (Avg.): 0.30053
+Insertion (Avg.): 0.74915
+Time (Avg.): 78.212

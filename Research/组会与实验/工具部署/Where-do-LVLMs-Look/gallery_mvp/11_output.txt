@@ -1,0 +1,6 @@
+prompt: Based on the image, is the following statement correct: The spider has 8 legs?
+answer: , the statement is incorrect. The spider in the image has 8 legs, but it is not visible in the image. The image shows a spider with a web and a yellow body, but the legs are not visible.
+keywords: sp,sp,web,yellow,body
+Deletion (Avg.): 0.44612
+Insertion (Avg.): 0.72542
+Time (Avg.): 77.710
