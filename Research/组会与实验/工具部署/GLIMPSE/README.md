@@ -33,7 +33,7 @@ GLIMPSE（Gradient-weIghted Layer-wise aMplification of attention Paths for Sali
 2. 逐响应 token（绝对位置 p，预测位 q=p-1）：
    目标标量 z = logits[q, input_ids[p]]，对每层注意力反传得 g_l^h
 3. 步骤 1：G_l^h=ReLU(g_l^h⊙A_l^h) → w_l^h=softmax_h((1/λ)ΣG/ΣReLU(g)) → E_l=行归一化(Σ_h w_l^h G_l^h)
-   步骤 2：g_l=Σ_h||g_l^h||_1，s_l=softmax_l(λ_d(l+1))，α_l∝g_l s_l
+   步骤 2：g_l=‖Σ_h g_l^h‖_1，s_l=softmax_l(λ_d(l+1))，α_l∝g_l s_l
    步骤 3：R←I_N；逐层 L_l=I_N+α_l E_l；R←R+L_l R
 4. 步骤 4：a_t=mean_{i∈P}R[q,i]，p_t=softmax(logits[q])[id]，β_t^(V)=p_t a_t/Σ_k p_k a_k
 5. 步骤 5：R̃^V=Σ_t β_t^(V)·R[q,V] → to_grid((gh,gw))，原始分数不归一化
