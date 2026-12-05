@@ -46,4 +46,4 @@ GLIMPSE（Gradient-weIghted Layer-wise aMplification of attention Paths for Sali
 - 环境版本、依赖、权重缓存与兼容性坑：[[部署]]
 - 从代码同步到单图 dry-run、再到 VQA-HAT 评测的运行顺序：[[工作流]]
 - 方法出处、逐步公式与相对论文的偏差：实验计划 [[GLIMPSE复现]]（Zotero key `ATGW7RFS`）
-- 对照工具：[[DEX-AR]]（同为逐 token 生成的可解释性方法）
+- 所在基线库：[[AXB/README|axb]]（GLIMPSE 已并入共享库，库内另有 DEX-AR 等逐 token 生成的可解释性方法）
