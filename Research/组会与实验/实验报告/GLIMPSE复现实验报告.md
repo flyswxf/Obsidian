@@ -2,7 +2,7 @@
 状态: 第 2 轮已完成（S1 VQA-HAT 人体注意力对齐评测）
 日期: 2026-12-02
 研究线: "[[注意力可视化|注意力可视化复现]]"
-基础: "[[GLIMPSE复现]]"
+规划: "[[2026-11-26-GLIMPSE复现]]"
 ---
 
 ## 第 1 轮（2026-11-30 至 2026-12-01）：工具并入与 S0 通路验证
@@ -14,8 +14,8 @@
 ### 1 目标与范围
 
 - 目标：按原文设置复现 GLIMPSE 的人体注意力对齐（VQA-HAT 的 NSS／秩相关）与忠实性（Del/Ins AUC）实验，取得与论文同量级结果，并并入 `attn-xai-baselines` 作为一个可视化工具 #文献 Zotero key ATGW7RFS。
-- 范围：本轮执行 S0（自实现 `glimpse` 包并单图 dry-run）；S1／S2／S3 未跑 #代码事实 [[GLIMPSE复现]] 变量矩阵节。
-- 并入结论：GLIMPSE 复用 axb 的冻结契约层、解释器注册机制与 LLaVA 封装，冲突面小，**并入成功**（新增 `axb/explainers/glimpse.py`、`axb/models/qwen_vl.py`，未改 `axb/interfaces.py`）#代码事实 [[工具部署/GLIMPSE/部署|部署]]。
+- 范围：本轮执行 S0（自实现 `glimpse` 包并单图 dry-run）；S1／S2／S3 未跑 #代码事实 [[2026-11-26-GLIMPSE复现]] 变量矩阵节。
+- 并入结论：GLIMPSE 复用 axb 的冻结契约层、解释器注册机制与 LLaVA 封装，冲突面小，**并入成功**（新增 `axb/explainers/glimpse.py`、`axb/models/qwen_vl.py`，未改 `axb/interfaces.py`）#代码事实 部署。
 
 ### 2 被复现方法与评测协议
 
@@ -35,7 +35,7 @@ $$G_l^h=\mathrm{ReLU}(g_l^h\odot A_l^h),\qquad R\leftarrow R+(I+\alpha_l E_l)R,\
 | S0 输入 | 单图 `assets/cat_and_dog.jpg` | #实测 作业 582564 |
 | 生成回答 | `A cat and a dog sit together on a grassy field under a tree, appearing to be companions.` | #实测 `logs/glimpse_smoke_582564.out` |
 | 评测数据集 | VQA-HAT（仅开放式、≥3 标注图子集） | #文献 Zotero key ATGW7RFS |
-| 数据集可获取性 | 本轮**未下载、未评测** | #实测 [[工具部署/GLIMPSE/部署|部署]] 已知问题 |
+| 数据集可获取性 | 本轮**未下载、未评测** | #实测 部署 已知问题 |
 | 骨干 | Qwen2.5-VL-7B-Instruct（bf16） | #实测 同上 |
 | 权重缓存 | `models--Qwen--Qwen2.5-VL-7B-Instruct`（约 16 GB） | #实测 同上 |
 
@@ -52,7 +52,7 @@ $$G_l^h=\mathrm{ReLU}(g_l^h\odot A_l^h),\qquad R\leftarrow R+(I+\alpha_l E_l)R,\
 | S0 重跑作业 | 582564（`glimpse-smoke`，`COMPLETED`，exit `0:0`，Elapsed 00:12:37，2026-11-30 20:05–20:17） |
 | 单测 | `pytest tests/test_glimpse.py` 11 项通过（78.06 s） |
 
-#实测 `logs/glimpse_smoke_581922.out` / `logs/glimpse_smoke_582564.out`；环境与参数见 [[工具部署/GLIMPSE/部署|部署]] 与 [[工具部署/GLIMPSE/工作流|工作流]]。
+#实测 `logs/glimpse_smoke_581922.out` / `logs/glimpse_smoke_582564.out`；环境与参数见 部署 与 工作流。
 
 ### 5 结果
 
@@ -90,7 +90,7 @@ $$G_l^h=\mathrm{ReLU}(g_l^h\odot A_l^h),\qquad R\leftarrow R+(I+\alpha_l E_l)R,\
 
 ### 7 结论
 
-- GLIMPSE 成功并入 `attn-xai-baselines`，未单独建仓，冻结契约未改 #代码事实 [[工具部署/GLIMPSE/部署|部署]]。
+- GLIMPSE 成功并入 `attn-xai-baselines`，未单独建仓，冻结契约未改 #代码事实 部署。
 - S0 单图 dry-run 通过：`patch_grid=(15, 22)`、`n_layers=n_heads=28`、21 维 `beta`、峰值显存 27374.9 MB #实测 作业 582564。
 - 首跑 `FAILED` 根因为环境缺 `accelerate`，补装后重跑通过，属环境缺口非算法问题 #实测 作业 581922、582564。
 - S1／S2／S3 未执行，论文 NSS／秩相关与忠实性数值尚未在本集群测得，待后续轮次 #文献 Zotero key ATGW7RFS。
@@ -104,7 +104,7 @@ $$G_l^h=\mathrm{ReLU}(g_l^h\odot A_l^h),\qquad R\leftarrow R+(I+\alpha_l E_l)R,\
 | S0 入口 | `examples/glimpse.py`，产物 `out/cat_and_dog_glimpse.npz` / `.png` |
 | VQA-HAT 评测驱动 | `repro/glimpse_eval.py`（S1 用，尚未运行） |
 | 提交脚本 | `jobs/glimpse_smoke.sbatch` |
-| 部署文档 | [[工具部署/GLIMPSE/部署|部署]]、[[工具部署/GLIMPSE/工作流|工作流]]、[[工具部署/GLIMPSE/README|README]] |
+| 部署文档 | 部署、工作流、README |
 
 复现命令（集群仓根目录）：`sbatch jobs/glimpse_smoke.sbatch`；评测待 S1：`conda run --no-capture-output -n axb-glimpse python repro/glimpse_eval.py --limit 20 --out out/glimpse_vqa_hat.json`。产物不入库 #代码事实 `.gitignore`。
 
@@ -124,13 +124,13 @@ $$G_l^h=\mathrm{ReLU}(g_l^h\odot A_l^h),\qquad R\leftarrow R+(I+\alpha_l E_l)R,\
 ### 1 目标与范围
 
 - 目标：在 VQA-HAT 上取得人体注意力对齐指标 NSS（$\theta=95$）与 Spearman，与论文对照 #文献 Zotero key ATGW7RFS。
-- 范围：本轮执行 S1（VQA-HAT 全量 661 条）；S2（Del/Ins AUC）、S3（组件消融）与五个原文基线的序列级适配未跑 #代码事实 [[GLIMPSE复现]] 变量矩阵节。
+- 范围：本轮执行 S1（VQA-HAT 全量 661 条）；S2（Del/Ins AUC）、S3（组件消融）与五个原文基线的序列级适配未跑 #代码事实 [[2026-11-26-GLIMPSE复现]] 变量矩阵节。
 
 ### 2 数据与完整性核查
 
 | 项 | 取值 | 依据 |
 | --- | --- | --- |
-| 注视图 | `vqa_hat/val/vqahat_val/`（4122 张 = 1374 问题 × 3 标注） | #实测 [[工具部署/GLIMPSE/工作流|工作流]] 2.1 |
+| 注视图 | `vqa_hat/val/vqahat_val/`（4122 张 = 1374 问题 × 3 标注） | #实测 工作流 2.1 |
 | 问答/标注 | VQA v1.0 val（`OpenEnded_mscoco_val2014_questions.json` / `mscoco_val2014_annotations.json`） | #实测 同上 |
 | 图像 | COCO val2014 子集（408 张） | #实测 同上 |
 | 子集口径 | 开放式 + ≥3 标注图 | #文献 Zotero key ATGW7RFS |
@@ -149,7 +149,7 @@ $$G_l^h=\mathrm{ReLU}(g_l^h\odot A_l^h),\qquad R\leftarrow R+(I+\alpha_l E_l)R,\
 | 评测作业 | 589061（`COMPLETED`，exit `0:0`，Elapsed 00:50:32，2026-12-02 14:12–15:03）            |
 | 修复提交 | `c2e01fc`（逐样本释放显存）、`4b7179e`（视觉塔梯度断连）                                             |
 
-#实测 `logs/glimpse_full_589061.out`；环境与流程见 [[工具部署/GLIMPSE/工作流|工作流]]。
+#实测 `logs/glimpse_full_589061.out`；环境与流程见 工作流。
 
 ### 4 结果
 
@@ -172,7 +172,7 @@ $$G_l^h=\mathrm{ReLU}(g_l^h\odot A_l^h),\qquad R\leftarrow R+(I+\alpha_l E_l)R,\
 | 本轮 | Qwen2.5-VL-7B | $0.736\pm0.780$ | $0.146\pm0.161$ |
 | 论文（VQA-HAT） | Qwen2.5-VL-32B | $1.014\pm0.032$ | $0.250\pm0.008$ |
 
-#文献 Zotero key ATGW7RFS。两指标本轮均为正且同号，方向与论文一致；绝对值低于论文，主因骨干由 32B 退化为同族 7B #文献 同上。本轮仅得 GLIMPSE 自身数值，**尚未算五个原文基线**，故「GLIMPSE 优于基线」的相对结论待补基线后判定 #代码事实 [[GLIMPSE复现]]。
+#文献 Zotero key ATGW7RFS。两指标本轮均为正且同号，方向与论文一致；绝对值低于论文，主因骨干由 32B 退化为同族 7B #文献 同上。本轮仅得 GLIMPSE 自身数值，**尚未算五个原文基线**，故「GLIMPSE 优于基线」的相对结论待补基线后判定 #代码事实 [[2026-11-26-GLIMPSE复现]]。
 
 #### 4.3 显存问题诊断与修复（过程记录）
 
@@ -186,21 +186,21 @@ S1 全量前后连跑三版作业，逐步定位单样本显存问题 #实测：
 | 589053 | 视觉塔断梯度（`LIMIT=6`） | `COMPLETED` | 峰值 38.77 → **21.94 GiB**，逐位数值不变 |
 | 589061 | 视觉塔断梯度（全量 661） | `COMPLETED` | 峰值 22.16 GiB，**NSS $0.736\pm0.780$、秩相关 $0.146\pm0.161$** |
 
-根因：`attn_implementation="eager"` 加载**整个模型（含视觉塔）**，视觉塔逐层 eager 注意力矩阵会为反传被保存；而 GLIMPSE 契约只需 **LM 侧**注意力梯度，反传无需穿过视觉编码器 #代码事实 `axb/explainers/glimpse.py`。修复：`axb/models/qwen_vl.py` 的 `run()` 在 `require_grad=True` 时置 `self.model.visual.requires_grad_(False)`，断开视觉塔梯度（提交 `4b7179e`）；验证作业 589053 的 6 条样本 NSS／Spearman 与修复前**逐位相同**，证明修复不改变方法。细节见 [[工具部署/GLIMPSE/工作流|工作流]] 2.5。
+根因：`attn_implementation="eager"` 加载**整个模型（含视觉塔）**，视觉塔逐层 eager 注意力矩阵会为反传被保存；而 GLIMPSE 契约只需 **LM 侧**注意力梯度，反传无需穿过视觉编码器 #代码事实 `axb/explainers/glimpse.py`。修复：`axb/models/qwen_vl.py` 的 `run()` 在 `require_grad=True` 时置 `self.model.visual.requires_grad_(False)`，断开视觉塔梯度（提交 `4b7179e`）；验证作业 589053 的 6 条样本 NSS／Spearman 与修复前**逐位相同**，证明修复不改变方法。细节见 工作流 2.5。
 
 ### 5 讨论
 
 - 本轮把 S1 从「未下载、未评测」推进到**全量 661 条测得数值** #实测 作业 589061。
 - 两指标均落在正值区间，与论文方向一致；绝对值受 7B 退化影响偏低 #文献 Zotero key ATGW7RFS。
 - 工程结论：GLIMPSE 逐生成 token 反传在 A100-40GB 上，**只需断开视觉塔梯度**即可把单样本峰值从 38.77 GiB 降到 ~22 GiB，跨样本不累积，全量 661 条可在约 50 分钟跑完 #实测 589053、589061。
-- 威胁效度：骨干 7B ≠ 论文 32B，绝对数值不可直接比论文；未算五个基线，「优于基线」的相对结论待补 #代码事实 [[GLIMPSE复现]]。
+- 威胁效度：骨干 7B ≠ 论文 32B，绝对数值不可直接比论文；未算五个基线，「优于基线」的相对结论待补 #代码事实 [[2026-11-26-GLIMPSE复现]]。
 
 ### 6 结论
 
 - S1 全量完成：VQA-HAT 子集 661 条，**NSS $0.736\pm0.780$、秩相关 $0.146\pm0.161$** #实测 作业 589061、`out/glimpse_vqa_hat.json`。
 - 论文对照（Qwen2.5-VL-32B）：NSS $1.014\pm0.032$、秩相关 $0.250\pm0.008$；本轮方向一致、绝对值因骨干退化偏低 #文献 Zotero key ATGW7RFS。
 - 显存问题已定位并修复（视觉塔梯度断连，提交 `4b7179e`），修复逐位不改数值 #实测 589053。
-- 待办：S2 忠实性、S3 组件消融、五个原文基线的序列级适配与相对对比 #代码事实 [[GLIMPSE复现]]。
+- 待办：S2 忠实性、S3 组件消融、五个原文基线的序列级适配与相对对比 #代码事实 [[2026-11-26-GLIMPSE复现]]。
 
 ### 7 产物与复现指引
 
@@ -210,13 +210,13 @@ S1 全量前后连跑三版作业，逐步定位单样本显存问题 #实测：
 | 提交脚本 | `jobs/glimpse_eval.sbatch`（`MANIFEST` / `OUT` / `LIMIT` 可覆盖） |
 | 结果 JSON | 集群 `out/glimpse_vqa_hat.json`（`nss_mean/std`、`spearman_mean/std`、`records`） |
 | 全量日志 | 集群 `logs/glimpse_full_589061.out` / `.err` |
-| 流程文档 | [[工具部署/GLIMPSE/工作流|工作流]]（2.5 显存修复） |
+| 流程文档 | 工作流（2.5 显存修复） |
 
 复现命令（集群仓根目录）：`sbatch jobs/glimpse_eval.sbatch`（全量）；`LIMIT=6 sbatch jobs/glimpse_eval.sbatch`（冒烟）。产物不入库 #代码事实 `.gitignore`。
 
 ### 8 未知项与后续轮次
 
 - 骨干 7B ≠ 论文 32B，绝对数值不可直接比论文，只比同模型内相对排序 #文献 Zotero key ATGW7RFS。
-- 未算五个原文基线（Raw Attention、Attention Rollout、Grad-CAM、TMME vanilla、TMME last-12l），「GLIMPSE 优于基线」的相对结论待补 #代码事实 [[GLIMPSE复现]]。
+- 未算五个原文基线（Raw Attention、Attention Rollout、Grad-CAM、TMME vanilla、TMME last-12l），「GLIMPSE 优于基线」的相对结论待补 #代码事实 [[2026-11-26-GLIMPSE复现]]。
 - S2 忠实性 Del/Ins AUC @5/15/30%（表 3）、S3 组件消融（表 4）未跑。
 - #猜想 头温／层温／token 权重是否最优未确认，本轮沿用论文 Table 4 的 `lam=0.5`／`depth_temp=0.2`。

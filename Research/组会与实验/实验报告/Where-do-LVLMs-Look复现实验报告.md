@@ -2,20 +2,20 @@
 状态: 第 2 轮进行中（S1：样本构建 + MMVP 单/双掩码口径对照完成）
 日期: 2026-12-01
 研究线: "[[注意力可视化|注意力可视化复现]]"
-基础: "[[Where-do-LVLMs-Look复现]]"
+规划: "[[2026-11-26-Where-do-LVLMs-Look复现]]"
 ---
 
 ## 第 1 轮（2026-11-30 至 2026-12-01）：官方内核部署与 S0 通路验证
 
 ### 0 摘要
 
-本轮完成 [[Where-do-LVLMs-Look复现]] 的 S0：官方 iGOS++ 内核在集群独立 conda 环境 `axb-where` 就位，LLaVA-1.5-7B 通路跑通，单图 dry-run 在 3 张 VOC 图上产出掩码与删除／插入分 #实测 作业 584488。额外做了一步**同图桥接对照**：在同一张图与同一关键词上，把官方 iGOS++ 与只读并入的 axb 三基线（Grad-CAM / T-MM / IIA）用官方 `metric()` 同口径算 Del/Ins #实测 作业 584489。主结果：3 样本单标签 Del/Ins 为 0.330/0.750、0.257/0.868、0.435/0.856；桥接第 0 图官方 Del 最低（0.3676）、Ins 最高（0.7458），三基线 Del 均 ≥ 0.77、Ins 均 ≤ 0.31，方向符合「更忠实」 #实测 `$RUN/out/` 与 `bridge_results.json`。因官方仓自带 `llava` 等模型代码与自有 `metric()` 与 axb 冻结契约冲突，未并入 axb，改独立建仓 `D:\code\LVLM_Interpretation` #代码事实 `bridge_axb.py`。**S1（过滤子集 Del/Ins，复现表 1）、S2（消融）、S3（换骨干）未跑**，正式数据集尚未启用，故本轮不含与论文表 1 的定量对照。
+本轮完成 [[2026-11-26-Where-do-LVLMs-Look复现]] 的 S0：官方 iGOS++ 内核在集群独立 conda 环境 `axb-where` 就位，LLaVA-1.5-7B 通路跑通，单图 dry-run 在 3 张 VOC 图上产出掩码与删除／插入分 #实测 作业 584488。额外做了一步**同图桥接对照**：在同一张图与同一关键词上，把官方 iGOS++ 与只读并入的 axb 三基线（Grad-CAM / T-MM / IIA）用官方 `metric()` 同口径算 Del/Ins #实测 作业 584489。主结果：3 样本单标签 Del/Ins 为 0.330/0.750、0.257/0.868、0.435/0.856；桥接第 0 图官方 Del 最低（0.3676）、Ins 最高（0.7458），三基线 Del 均 ≥ 0.77、Ins 均 ≤ 0.31，方向符合「更忠实」 #实测 `$RUN/out/` 与 `bridge_results.json`。因官方仓自带 `llava` 等模型代码与自有 `metric()` 与 axb 冻结契约冲突，未并入 axb，改独立建仓 `D:\code\LVLM_Interpretation` #代码事实 `bridge_axb.py`。**S1（过滤子集 Del/Ins，复现表 1）、S2（消融）、S3（换骨干）未跑**，正式数据集尚未启用，故本轮不含与论文表 1 的定量对照。
 
 ### 1 目标与范围
 
 - 目标：用官方仓按原文设置复现 iGOS++ 在 LLaVA-1.5-7b 上的定位优势（删除分最低、插入分最高）#文献 Zotero key VAI8N77N。
-- 范围：本轮执行 S0 与额外桥接对照；S1／S2／S3 未跑 #代码事实 [[Where-do-LVLMs-Look复现]] 变量矩阵节。
-- 与规划的一处偏离（执行期决定，不回填规划）：规划设想「若能并入 `attn-xai-baselines` 则并入，否则独立建仓」。实测官方仓自带 `llava` / `llava_next` / `cambrian` / `mgm` 四骨干代码与自有 `methods_helper.metric()`，与 axb 的冻结契约 `VLMWrapper` / `ModelInputs` / `ForwardRun` / `Explainer` 大量冲突，故**独立建仓 `D:\code\LVLM_Interpretation`**，并以只读方式 `pip install -e` 消费 axb 解释器做桥接 #代码事实 `bridge_axb.py`、[[工具部署/Where-do-LVLMs-Look/部署|部署]] 兼容性坑 5。
+- 范围：本轮执行 S0 与额外桥接对照；S1／S2／S3 未跑 #代码事实 [[2026-11-26-Where-do-LVLMs-Look复现]] 变量矩阵节。
+- 与规划的一处偏离（执行期决定，不回填规划）：规划设想「若能并入 `attn-xai-baselines` 则并入，否则独立建仓」。实测官方仓自带 `llava` / `llava_next` / `cambrian` / `mgm` 四骨干代码与自有 `methods_helper.metric()`，与 axb 的冻结契约 `VLMWrapper` / `ModelInputs` / `ForwardRun` / `Explainer` 大量冲突，故**独立建仓 `D:\code\LVLM_Interpretation`**，并以只读方式 `pip install -e` 消费 axb 解释器做桥接 #代码事实 `bridge_axb.py`、部署 兼容性坑 5。
 
 ### 2 被复现方法与评测协议
 
@@ -58,7 +58,7 @@ $$s=\frac{1}{|K|}\sum_{k\in K}p_k,\qquad \tilde s=\frac{s-s_{\text{blur}}}{s_{\t
 | 积分梯度步数 | `--ig_iter 10` |
 | 优化轮数／动量 | `--iterations 5 --momentum 5` |
 
-#实测 centos7-lab MCP；环境与参数见 [[工具部署/Where-do-LVLMs-Look/部署|部署]] 与 [[工具部署/Where-do-LVLMs-Look/工作流|工作流]]。
+#实测 centos7-lab MCP；环境与参数见 部署 与 工作流。
 
 ### 5 结果
 
@@ -109,9 +109,9 @@ $$s=\frac{1}{|K|}\sum_{k\in K}p_k,\qquad \tilde s=\frac{s-s_{\text{blur}}}{s_{\t
 ### 7 结论
 
 - 官方 iGOS++ 在集群 `axb-where` 环境跑通，LLaVA-1.5-7B 单图 dry-run 产出掩码与 Del/Ins #实测 作业 584488。
-- 独立仓 `D:\code\LVLM_Interpretation` 承载官方内核 + 集群入口 + 桥接层，axb 以只读方式并入 #代码事实 [[工具部署/Where-do-LVLMs-Look/部署|部署]]。
+- 独立仓 `D:\code\LVLM_Interpretation` 承载官方内核 + 集群入口 + 桥接层，axb 以只读方式并入 #代码事实 部署。
 - 同图同口径下官方 iGOS++ 的 Del 最低、Ins 最高，三 axb 基线反向，方向与原文一致；仅 1 图，不足为定论 #实测 作业 584489。
-- S0 通过即达规划对该阶段的要求；S1／S2／S3 尚未执行，与论文表 1 的定量复现待后续轮次 #代码事实 [[Where-do-LVLMs-Look复现]]。
+- S0 通过即达规划对该阶段的要求；S1／S2／S3 尚未执行，与论文表 1 的定量复现待后续轮次 #代码事实 [[2026-11-26-Where-do-LVLMs-Look复现]]。
 
 ### 8 产物与复现指引
 
@@ -120,7 +120,7 @@ $$s=\frac{1}{|K|}\sum_{k\in K}p_k,\qquad \tilde s=\frac{s-s_{\text{blur}}}{s_{\t
 | 独立仓（代码） | `D:\code\LVLM_Interpretation`（集群 `/public/home/yhhao/wyf/LVLM_Interpretation`） |
 | S0 产物 | `$RUN/out/iGOS++_.../`，`$RUN=/public/home/yhhao/wyf/LVLM_Interpretation_runs/s0` |
 | 桥接结果 | `$RUN/out/bridge_results.json`，`$RUN=/public/home/yhhao/wyf/LVLM_Interpretation_runs/bridge_s0` |
-| 部署文档 | [[工具部署/Where-do-LVLMs-Look/部署|部署]]、[[工具部署/Where-do-LVLMs-Look/工作流|工作流]]、[[工具部署/Where-do-LVLMs-Look/README|README]] |
+| 部署文档 | 部署、工作流、README |
 
 复现命令（集群仓根目录）：`bash jobs/setup_env.sh` → `bash jobs/download_models.sh` → `sbatch jobs/s0_llava.sbatch` → `sbatch jobs/bridge_s0.sbatch`。产物与权重不入库 #代码事实 `.gitignore`。
 
@@ -136,12 +136,12 @@ $$s=\frac{1}{|K|}\sum_{k\in K}p_k,\qquad \tilde s=\frac{s-s_{\text{blur}}}{s_{\t
 
 ### 0 摘要
 
-本轮推进 [[Where-do-LVLMs-Look复现]] 的 S1：按 HF `xiaoying0505/LVLM_Interpretation` 发布的 ID 列表，从 MMVP／MMStar／CV-Bench 三仓原始数据构建论文过滤子集，共 1734 条（MMVP 106 / MMStar 712 / CV-Bench 916，无缺失）#实测 登录节点作业 job-mx4acduf-3d91。冒烟 15 条验证端到端并实测单样本优化约 37–42 s #实测 作业 584849。MMVP 全量完成单／双掩码各一次，均为有效样本 95/106（11 条是非题未检出关键词被官方 `continue` 跳过）#实测 作业 584875、586249：单掩码 iGOS+ 为 Del 0.4828 / Ins 0.7209，双掩码 iGOS++ 为 Del 0.4273 / Ins 0.7575。双掩码比单掩码更接近论文（配对差 Del −0.0554、Ins +0.0367），但两者与论文表 1（MMVP 0.366 / 0.811）**均未对齐**——删除分偏高、插入分偏低，双掩码只解释约一半的 Del 偏差。故表 1「Ours」的口径虽倾向双掩码 iGOS++（表 1 0.366/0.811 与表 3「Separate」双掩码 0.373/0.819 几乎相等），但数值复现仍差约 0.06，其余偏差来源待查。MMStar／CV-Bench 全量未跑。
+本轮推进 [[2026-11-26-Where-do-LVLMs-Look复现]] 的 S1：按 HF `xiaoying0505/LVLM_Interpretation` 发布的 ID 列表，从 MMVP／MMStar／CV-Bench 三仓原始数据构建论文过滤子集，共 1734 条（MMVP 106 / MMStar 712 / CV-Bench 916，无缺失）#实测 登录节点作业 job-mx4acduf-3d91。冒烟 15 条验证端到端并实测单样本优化约 37–42 s #实测 作业 584849。MMVP 全量完成单／双掩码各一次，均为有效样本 95/106（11 条是非题未检出关键词被官方 `continue` 跳过）#实测 作业 584875、586249：单掩码 iGOS+ 为 Del 0.4828 / Ins 0.7209，双掩码 iGOS++ 为 Del 0.4273 / Ins 0.7575。双掩码比单掩码更接近论文（配对差 Del −0.0554、Ins +0.0367），但两者与论文表 1（MMVP 0.366 / 0.811）**均未对齐**——删除分偏高、插入分偏低，双掩码只解释约一半的 Del 偏差。故表 1「Ours」的口径虽倾向双掩码 iGOS++（表 1 0.366/0.811 与表 3「Separate」双掩码 0.373/0.819 几乎相等），但数值复现仍差约 0.06，其余偏差来源待查。MMStar／CV-Bench 全量未跑。
 
 ### 1 目标与范围
 
 - 目标：在论文过滤子集上复现「删除分最低、插入分最高」，与论文表 1 定量对照 #文献 Zotero key VAI8N77N。
-- 判据：复现表 1 的**量级与最优排序**即 pass #代码事实 [[Where-do-LVLMs-Look复现]] 判据节。
+- 判据：复现表 1 的**量级与最优排序**即 pass #代码事实 [[2026-11-26-Where-do-LVLMs-Look复现]] 判据节。
 - 范围：本轮完成 S1 样本构建、冒烟验证、MMVP 全量单掩码 iGOS+ 与双掩码 iGOS++ 对照；MMStar／CV-Bench 全量未启动。
 
 ### 2 数据与完整性核查
@@ -229,7 +229,7 @@ $$s=\frac{1}{|K|}\sum_{k\in K}p_k,\qquad \tilde s=\frac{s-s_{\text{blur}}}{s_{\t
 - S1 论文过滤子集构建完成，共 1734 条（MMVP 106 / MMStar 712 / CV-Bench 916，无缺失）#实测 作业 job-mx4acduf-3d91。
 - MMVP 全量完成单／双掩码各一次（n=95）：单掩码 iGOS+ Del 0.4828 / Ins 0.7209，双掩码 iGOS++ Del 0.4273 / Ins 0.7575 #实测 作业 584875、586249。
 - 双掩码比单掩码更接近论文（配对差 Del −0.0554、Ins +0.0367），但两者均未对齐表 1（0.366／0.811）；掩码口径只解释约一半偏差，表 1「Ours」倾向双掩码 #实测 对 #文献。
-- MMStar／CV-Bench 全量、以及剩余偏差来源（样本集／关键词）的排查待后续轮次 #代码事实 [[Where-do-LVLMs-Look复现]]。
+- MMStar／CV-Bench 全量、以及剩余偏差来源（样本集／关键词）的排查待后续轮次 #代码事实 [[2026-11-26-Where-do-LVLMs-Look复现]]。
 
 ### 7 产物与复现指引
 
@@ -278,7 +278,7 @@ $$s=\frac{1}{|K|}\sum_{k\in K}p_k,\qquad \tilde s=\frac{s-s_{\text{blur}}}{s_{\t
 
 #### 9.4 处置
 
-仅交换颜色通道、恢复「红=热」方向，保持官方 50% 半透明叠图与 min-max 拉伸风格不变；**掩码数值与 Del／Ins 指标均未改动**，不重跑 #代码事实 `_fix_render.py`。修正后的 `fixed_iGOS+`／`fixed_iGOS++` 已重出 MMVP 目检 gallery（32 样本），见 [[工具部署/Where-do-LVLMs-Look/gallery_mvp/index.html]]。
+仅交换颜色通道、恢复「红=热」方向，保持官方 50% 半透明叠图与 min-max 拉伸风格不变；**掩码数值与 Del／Ins 指标均未改动**，不重跑 #代码事实 `_fix_render.py`。修正后的 `fixed_iGOS+`／`fixed_iGOS++` 已重出 MMVP 目检 gallery（32 样本），见 gallery_mvp/index.html。
 
 > [!note] 结论
 > 热图观感差 = 官方渲染通道颠倒（主因）+ iGOS+ 单掩码弥散（次因）。方法本身在双掩码下的聚焦度与 DEX-AR 同档，S1 的 Del／Ins 偏差与本次渲染问题无关 #实测 9.2、9.3。
