@@ -1,6 +1,0 @@
-prompt: Is the lock locked or unlocked?
-answer: lock is locked, as it is attached to a blue wall with a chain and a padlock.
-keywords: as,attached,blue,wall,chain
-Deletion (Avg.): 0.61539
-Insertion (Avg.): 0.82569
-Time (Avg.): 81.326

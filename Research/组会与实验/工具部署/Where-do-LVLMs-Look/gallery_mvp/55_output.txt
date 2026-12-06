@@ -1,6 +1,0 @@
-prompt: Is there a knee visible in the image?
-answer: , there is no knee visible in the image. The focus is on the man and woman hugging each other.
-keywords: focus,man,woman,h,each
-Deletion (Avg.): 0.55912
-Insertion (Avg.): 0.83560
-Time (Avg.): 80.479

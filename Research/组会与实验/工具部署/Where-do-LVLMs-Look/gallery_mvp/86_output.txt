@@ -1,6 +1,0 @@
-prompt: Are there any fruits or vegetables in the heart-shaped part of the picture?
-answer: , there are fruits and vegetables in the heart-shaped part of the picture.
-keywords: f
-Deletion (Avg.): 0.67845
-Insertion (Avg.): 0.76410
-Time (Avg.): 78.120

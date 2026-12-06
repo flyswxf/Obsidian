@@ -1,6 +1,0 @@
-prompt: Is the peacock's head visible in the image?
-answer: , the peacock's head is visible in the image, as it is looking at the camera.
-keywords: visible,looking
-Deletion (Avg.): 0.20637
-Insertion (Avg.): 0.85053
-Time (Avg.): 76.379

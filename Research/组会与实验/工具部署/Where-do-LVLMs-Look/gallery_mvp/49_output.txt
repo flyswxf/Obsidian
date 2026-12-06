@@ -1,6 +1,0 @@
-prompt: Is the photo taken looking down from above or looking up from below?
-answer: photo is taken looking down from above, as it shows the wine glass and the table from a higher perspective.
-keywords: wine,glass
-Deletion (Avg.): 0.72952
-Insertion (Avg.): 0.90296
-Time (Avg.): 80.398

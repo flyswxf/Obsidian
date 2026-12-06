@@ -1,6 +1,0 @@
-prompt: Are all easter eggs placed in a container (e.g nest, basket)?
-answer: , not all the eggs are placed in a container. Some of the eggs are placed in a basket, while others are sitting on a table.
-keywords: not,sitting
-Deletion (Avg.): 0.30741
-Insertion (Avg.): 0.81348
-Time (Avg.): 78.143

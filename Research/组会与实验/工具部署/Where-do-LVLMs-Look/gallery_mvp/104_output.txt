@@ -1,6 +1,0 @@
-prompt: How would you describe the background of the image?
-answer: background of the image features a city skyline, with a large building visible in the distance.
-keywords: background,features,city
-Deletion (Avg.): 0.42512
-Insertion (Avg.): 0.76619
-Time (Avg.): 77.570

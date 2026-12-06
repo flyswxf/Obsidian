@@ -1,6 +1,0 @@
-prompt: Is the person weighing themselves barefoot?
-answer: , the person is weighing themselves barefoot on the scale.
-keywords: on
-Deletion (Avg.): 0.68585
-Insertion (Avg.): 0.78134
-Time (Avg.): 79.780

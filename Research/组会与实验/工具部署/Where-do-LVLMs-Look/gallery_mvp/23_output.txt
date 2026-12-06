@@ -1,6 +1,0 @@
-prompt: Are there any clouds?
-answer: , there are clouds in the sky.
-keywords: clouds
-Deletion (Avg.): 0.65520
-Insertion (Avg.): 1.05737
-Time (Avg.): 82.289

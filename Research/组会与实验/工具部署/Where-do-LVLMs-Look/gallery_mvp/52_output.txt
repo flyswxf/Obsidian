@@ -1,6 +1,0 @@
-prompt: The image captures a woman running from:
-answer: image captures a woman running from a hill, with the sun setting in the background.
-keywords: capt,hill
-Deletion (Avg.): 0.30323
-Insertion (Avg.): 0.42649
-Time (Avg.): 79.904

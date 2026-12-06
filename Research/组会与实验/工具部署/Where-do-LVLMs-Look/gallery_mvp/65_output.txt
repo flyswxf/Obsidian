@@ -1,6 +1,0 @@
-prompt: What are the words in the image:
-answer: words in the image are "Happy Easter."
-keywords: in,H,appy,E,."
-Deletion (Avg.): 0.63228
-Insertion (Avg.): 0.95337
-Time (Avg.): 79.348

@@ -1,6 +1,0 @@
-prompt: From which angle is this image taken?
-answer: image is taken from a low angle, looking up at the snake as it sits on a branch.
-keywords: s,nake,as,s
-Deletion (Avg.): 0.33192
-Insertion (Avg.): 0.78191
-Time (Avg.): 76.582

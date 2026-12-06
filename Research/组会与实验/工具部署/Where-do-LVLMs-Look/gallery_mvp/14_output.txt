@@ -1,6 +1,0 @@
-prompt: How many spots are on the animal in the image?
-answer: animal in the image has many spots on its wings.
-keywords: wings
-Deletion (Avg.): 0.49919
-Insertion (Avg.): 0.82611
-Time (Avg.): 81.364

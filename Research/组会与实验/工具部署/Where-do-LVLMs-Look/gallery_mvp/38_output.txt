@@ -1,6 +1,0 @@
-prompt: Are the butterfly's feet visible?
-answer: , the butterfly's feet are visible in the image.
-keywords: visible
-Deletion (Avg.): 0.34421
-Insertion (Avg.): 0.86658
-Time (Avg.): 81.794

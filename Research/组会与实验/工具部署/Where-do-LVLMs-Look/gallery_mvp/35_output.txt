@@ -1,6 +1,0 @@
-prompt: What is the woman more likely to do?
-answer: woman in the image is more likely to hit the volleyball with her racket, as she is in the middle of a game and is actively engaged in the sport. She is wearing a yellow shirt and black shorts, which indicates that she is part of a team playing volleyball. The presence of other players and the sports ball on the court further supports the idea that she is participating in a volleyball match.
-keywords: in,hit,vol,She,black,part,other
-Deletion (Avg.): 0.48514
-Insertion (Avg.): 0.64515
-Time (Avg.): 81.659

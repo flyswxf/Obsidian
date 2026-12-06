@@ -1,6 +1,0 @@
-prompt: Are the teddy bears holding hands or leaning against each other?
-answer: teddy bears are leaning against each other, with one teddy bear wearing a black suit and the other wearing a white dress.
-keywords: we,black,suit,dress
-Deletion (Avg.): 0.38599
-Insertion (Avg.): 0.49651
-Time (Avg.): 80.118

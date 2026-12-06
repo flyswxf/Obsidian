@@ -1,6 +1,0 @@
-prompt: Are there any words displayed on the vehicle's lightbar?
-answer: , the vehicle's lightbar displays the word "Polizei."
-keywords: displays,Pol,ize
-Deletion (Avg.): 0.70120
-Insertion (Avg.): 0.51094
-Time (Avg.): 81.595

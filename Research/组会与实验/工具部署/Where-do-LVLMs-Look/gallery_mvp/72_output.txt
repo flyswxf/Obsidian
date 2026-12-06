@@ -1,6 +1,0 @@
-prompt: Is the knife laid flat or standing up?
-answer: knife is laid flat on the cutting board.
-keywords: cutting
-Deletion (Avg.): 0.49481
-Insertion (Avg.): 0.62698
-Time (Avg.): 78.682

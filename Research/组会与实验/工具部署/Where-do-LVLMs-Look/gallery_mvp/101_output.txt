@@ -1,6 +1,0 @@
-prompt: Is the cup placed on a surface or being held by hand?
-answer: cup is placed on a surface, specifically on a table or a counter.
-keywords: or
-Deletion (Avg.): 0.13235
-Insertion (Avg.): 0.55693
-Time (Avg.): 77.739

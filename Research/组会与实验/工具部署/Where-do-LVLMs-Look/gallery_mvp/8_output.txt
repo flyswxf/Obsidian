@@ -1,6 +1,0 @@
-prompt: What color are the flowers in the background?
-answer: flowers in the background are pink.
-keywords: p
-Deletion (Avg.): 0.61609
-Insertion (Avg.): 0.92408
-Time (Avg.): 74.945

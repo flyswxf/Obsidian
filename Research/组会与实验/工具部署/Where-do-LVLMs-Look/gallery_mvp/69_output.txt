@@ -1,6 +1,0 @@
-prompt: Is there an orange with leaves next to the cup?
-answer: , there is no orange with leaves next to the cup. The image shows a glass of orange juice with a few orange slices on the side.
-keywords: glass,few,orange
-Deletion (Avg.): 0.52948
-Insertion (Avg.): 0.66931
-Time (Avg.): 78.999

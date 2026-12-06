@@ -1,6 +1,0 @@
-prompt: What does the center button say?
-answer: center button on the remote control says "OK."
-keywords: on,remote,OK
-Deletion (Avg.): 0.33448
-Insertion (Avg.): 0.75467
-Time (Avg.): 80.751
