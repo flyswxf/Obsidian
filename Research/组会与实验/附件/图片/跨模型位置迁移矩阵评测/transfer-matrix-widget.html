@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>迁移矩阵示意</title>
+<style>
+:root {
+  --surface: #F7F7F8;
+  --surface-muted: #EFEFF2;
+  --text: #171717;
+  --text-muted: #52525B;
+  --border: rgba(23, 23, 23, 0.12);
+  --brand: #0FDC78;
+  --chart-intensity-1: #85FABF;
+  --chart-intensity-2: #0FDC78;
+  --chart-intensity-3: #05994F;
+  --chart-intensity-4: #02743B;
+  --chart-label-light: #FFFFFF;
+  --chart-label-dark: #171717;
+  --radius: 8px;
+  --radius-card: 12px;
+  --font-sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-metric: "Inter", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: #FFFFFF; padding: 24px; font-family: var(--font-sans); color: var(--text); }
+.tm-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 28px; width: 1280px; }
+.tm-title { font-weight: 500; font-size: 20px; line-height: 28px; margin-bottom: 6px; }
+.tm-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 22px; }
+.tm-grid { display: grid; grid-template-columns: 150px repeat(4, 1fr); gap: 8px; max-width: 1120px; margin: 0 auto; }
+.tm-h { font-size: 14px; font-weight: 500; color: var(--text-muted); display: flex; align-items: center; justify-content: center; text-align: center; }
+.tm-rl { font-size: 14px; font-weight: 500; color: var(--text-muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; }
+.tm-cell { border-radius: var(--radius); min-height: 74px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); }
+.tm-cell .v { font-family: var(--font-metric); font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; }
+.tm-i1 { background: var(--chart-intensity-1); color: var(--chart-label-dark); }
+.tm-i2 { background: var(--chart-intensity-2); color: var(--chart-label-dark); }
+.tm-i3 { background: var(--chart-intensity-3); color: var(--chart-label-light); }
+.tm-i4 { background: var(--chart-intensity-4); color: var(--chart-label-light); }
+.tm-diag { outline: 3px solid var(--brand); outline-offset: -3px; }
+.tm-note { font-size: 14px; color: var(--text-muted); text-align: center; margin-top: 18px; }
+.tm-legend { display: flex; gap: 26px; justify-content: center; margin-top: 16px; font-size: 14px; color: var(--text-muted); }
+.tm-legend .li { display: flex; align-items: center; gap: 8px; }
+.tm-sw { width: 18px; height: 18px; border-radius: var(--radius); display: inline-block; }
+</style></head>
+<body>
+<div class="tm-card">
+  <p class="tm-title">迁移矩阵 T(A→B)（示意数值）</p>
+  <p class="tm-sub">行 = 用哪个模型的热图选位置；列 = 把该位置拿到哪个模型上重新打分</p>
+  <div class="tm-grid">
+    <div class="tm-h"></div><div class="tm-h">打分 R50</div><div class="tm-h">打分 R18</div><div class="tm-h">打分 MobV2</div><div class="tm-h">打分 EffB1</div>
+    <div class="tm-rl">选位 R50</div>
+    <div class="tm-cell tm-i4 tm-diag"><span class="v">0.62</span></div>
+    <div class="tm-cell tm-i3"><span class="v">0.55</span></div>
+    <div class="tm-cell tm-i2"><span class="v">0.41</span></div>
+    <div class="tm-cell tm-i1"><span class="v">0.28</span></div>
+    <div class="tm-rl">选位 R18</div>
+    <div class="tm-cell tm-i3"><span class="v">0.50</span></div>
+    <div class="tm-cell tm-i4 tm-diag"><span class="v">0.66</span></div>
+    <div class="tm-cell tm-i2"><span class="v">0.44</span></div>
+    <div class="tm-cell tm-i1"><span class="v">0.30</span></div>
+    <div class="tm-rl">选位 MobV2</div>
+    <div class="tm-cell tm-i2"><span class="v">0.38</span></div>
+    <div class="tm-cell tm-i2"><span class="v">0.42</span></div>
+    <div class="tm-cell tm-i4 tm-diag"><span class="v">0.58</span></div>
+    <div class="tm-cell tm-i1"><span class="v">0.26</span></div>
+    <div class="tm-rl">选位 EffB1</div>
+    <div class="tm-cell tm-i1"><span class="v">0.25</span></div>
+    <div class="tm-cell tm-i1"><span class="v">0.29</span></div>
+    <div class="tm-cell tm-i1"><span class="v">0.24</span></div>
+    <div class="tm-cell tm-i4 tm-diag"><span class="v">0.60</span></div>
+  </div>
+  <p class="tm-note">格内值 = 该选位模型的位置拿到打分模型上实测的平均 Δconf（示意）；绿越深迁移越强</p>
+  <div class="tm-legend">
+    <span class="li"><span class="tm-sw tm-i4"></span>强迁移（接近对角线）</span>
+    <span class="li"><span class="tm-sw tm-i1"></span>弱迁移（架构特异）</span>
+    <span class="li"><span class="tm-sw" style="outline:3px solid var(--brand);background:var(--surface)"></span>对角线 = 自评估上界</span>
+  </div>
+</div>
+</body></html>
