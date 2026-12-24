@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTI · 免模型图像可攻击性度量 · 论文汇报</title>
+<style>
+/* ============ Anthropic Style Tokens ============ */
+:root{
+  --ink:#141413;
+  --ink-mid:#3d3d3a;
+  --canvas-bg:#f0eee6;
+  --card-bg:#faf9f5;
+  --manilla:#f5e3c7;
+  --oat:#e3dacc;
+  --stone:#cccbc8;
+  --cloud:#b0aea5;
+  --cloud-dark:#87867f;
+  --clay:#d97757;
+  --clay-deep:#c6613f;
+  --line:#cccbc8;
+  --serif:ui-serif,Georgia,"Songti SC","Noto Serif SC","Source Han Serif SC","Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --pad-x:72px;
+  --pad-y:56px;
+  --radius:24px;
+  --radius-sm:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{background:#d8d5ca;font-family:var(--serif);color:var(--ink);overflow:hidden;}
+
+/* ============ Canvas ============ */
+#canvas{
+  position:fixed;top:50%;left:50%;
+  width:1280px;height:720px;
+  transform:translate(-50%,-50%) scale(1);
+  background:var(--canvas-bg);
+  box-shadow:0 10px 60px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.10);
+  overflow:hidden;
+}
+
+/* ============ Chrome ============ */
+.chrome-top,.chrome-bottom{
+  position:absolute;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 var(--pad-x);height:40px;
+  font-family:var(--sans);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--cloud-dark);
+  pointer-events:none;
+}
+.chrome-top{top:14px;}
+.chrome-bottom{bottom:14px;}
+.chrome-top strong,.chrome-bottom strong{font-weight:600;color:var(--ink-mid);}
+
+/* ============ Slides ============ */
+.slide{
+  position:absolute;inset:0;
+  display:grid;
+  padding:var(--pad-y) var(--pad-x);
+  opacity:0;visibility:hidden;
+  transition:opacity .5s cubic-bezier(.2,.7,.2,1),visibility .5s;
+}
+.slide.active{opacity:1;visibility:visible;}
+.slide.active .stagger>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both;}
+.slide.active .stagger>*:nth-child(1){animation-delay:.05s}
+.slide.active .stagger>*:nth-child(2){animation-delay:.15s}
+.slide.active .stagger>*:nth-child(3){animation-delay:.25s}
+.slide.active .stagger>*:nth-child(4){animation-delay:.35s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ============ Type ============ */
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cloud-dark);}
+.h-1{font-family:var(--serif);font-size:42px;line-height:1.12;font-weight:600;color:var(--ink);letter-spacing:-.01em;}
+.lead{font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--ink-mid);}
+.accent{color:var(--clay-deep);}
+.mono{font-family:var(--mono);}
+
+/* ============ Shared ============ */
+.card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px;}
+.dense-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.dense-head .h-1{margin-top:12px;}
+.dense-head .lead{max-width:48ch;font-size:15px;align-self:end;}
+
+/* ============ S1 Cover ============ */
+.s-cover{grid-template-rows:auto 1fr auto;gap:0;}
+.cover-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);padding-bottom:24px;border-bottom:1px solid var(--line);}
+.cover-center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+.cover-eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:22px;}
+.cover-title{font-family:var(--serif);font-size:120px;line-height:.95;font-weight:600;color:var(--ink);letter-spacing:-.02em;}
+.cover-title .dot{color:var(--clay);}
+.cover-sub{margin-top:26px;font-size:24px;font-weight:600;color:var(--ink);letter-spacing:.02em;}
+.cover-en{margin-top:14px;max-width:64ch;font-size:14px;line-height:1.6;color:var(--cloud-dark);font-family:var(--sans);}
+.cover-bottom{display:flex;justify-content:space-between;align-items:center;font-family:var(--sans);font-size:12px;color:var(--cloud-dark);padding-top:24px;border-top:1px solid var(--line);}
+.cover-bottom b{color:var(--ink-mid);font-weight:600;}
+
+/* ============ S2/S6 Free Dual ============ */
+.s-dual{grid-template-rows:auto auto;gap:24px;height:100%;align-content:center;}
+.free-cols-2{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:stretch;max-height:470px;overflow:hidden;}
+.free-col{display:flex;flex-direction:column;gap:14px;min-height:0;}
+.free-col>.card{flex:1;}
+.fig-title{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px;}
+.fig-note{font-size:12.5px;line-height:1.6;color:var(--cloud-dark);}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{font-family:var(--sans);font-size:11.5px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;color:var(--ink-mid);background:var(--card-bg);}
+.def-item{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start;}
+.def-item:last-child{border-bottom:none;}
+.def-idx{font-family:var(--mono);font-size:11px;color:var(--clay-deep);padding-top:3px;}
+.def-h{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--ink);}
+.def-d{font-size:13px;line-height:1.55;color:var(--ink-mid);margin-top:3px;}
+
+/* ============ S3 Comparison ============ */
+.s-cmp{grid-template-rows:auto auto;align-content:center;gap:22px;}
+.compare-table{display:flex;flex-direction:column;max-height:440px;overflow:hidden;}
+.cmp-row{display:grid;grid-template-columns:150px 1fr 1fr 1.15fr;padding:13px 16px;border-bottom:1px solid var(--line);font-size:13px;align-items:center;line-height:1.45;}
+.cmp-header{font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.04em;background:var(--oat);border-radius:var(--radius-sm) var(--radius-sm) 0 0;border-bottom:none;}
+.cmp-dim{font-family:var(--sans);font-weight:600;font-size:12.5px;color:var(--ink-mid);}
+.cmp-cell{color:var(--ink);padding-right:12px;}
+.cmp-hl{background:var(--manilla);font-weight:600;}
+.cmp-row .cmp-hl:last-child{border-radius:0 0 var(--radius-sm) var(--radius-sm);}
+.cmp-no{color:var(--cloud-dark);}
+.cmp-yes{color:var(--clay-deep);font-weight:600;}
+
+/* ============ S4 Triple ============ */
+.s-tri{grid-template-rows:auto auto;gap:24px;height:100%;align-content:center;}
+.free-cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;align-items:stretch;max-height:470px;overflow:hidden;}
+.trend-card{display:flex;flex-direction:column;gap:12px;}
+.trend-card svg{width:100%;height:150px;display:block;background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);}
+.trend-h{font-family:var(--sans);font-size:16px;font-weight:700;color:var(--ink);}
+.trend-d{font-size:13px;line-height:1.6;color:var(--ink-mid);}
+.trend-tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--clay-deep);}
+
+/* ============ S5 Method ============ */
+.s-method{grid-template-rows:auto auto;gap:20px;height:100%;align-content:center;}
+.pipe-wrap{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:14px 20px 8px;}
+.pipe-wrap svg{width:100%;height:190px;display:block;}
+.formula-row{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:16px;}
+.formula-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;}
+.formula-card.hl{background:var(--manilla);border-color:var(--clay);}
+.fc-name{font-family:var(--sans);font-size:13px;font-weight:700;color:var(--ink);}
+.fc-f{font-family:var(--serif);font-size:15.5px;color:var(--ink);margin-top:8px;line-height:1.5;}
+.fc-f i{font-style:italic;}
+.fc-d{font-size:11.5px;line-height:1.55;color:var(--cloud-dark);margin-top:7px;}
+.method-note{display:flex;gap:24px;align-items:center;font-size:13.5px;color:var(--ink-mid);line-height:1.6;}
+.method-note .rule{width:3px;align-self:stretch;background:var(--clay);border-radius:2px;flex:none;}
+
+/* ============ S7 Dashboard ============ */
+.s-dash{grid-template-rows:auto auto 1fr;gap:18px;}
+.dash-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.dash-metric{padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--card-bg);}
+.dm-value{font-family:var(--sans);font-size:34px;font-weight:700;color:var(--clay-deep);letter-spacing:-.02em;}
+.dm-label{font-size:12px;color:var(--ink-mid);margin-top:6px;line-height:1.45;font-family:var(--sans);}
+.dash-body{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;min-height:0;}
+.dash-chart{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 18px;background:var(--card-bg);display:flex;flex-direction:column;min-height:0;}
+.dash-chart svg{flex:1;width:100%;min-height:0;}
+.dash-highlights{display:flex;flex-direction:column;justify-content:center;}
+.dash-item{display:grid;grid-template-columns:8px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);}
+.dash-item:last-child{border-bottom:none;}
+.dash-dot{width:8px;height:8px;border-radius:50%;background:var(--clay);margin-top:5px;}
+.dash-h{font-size:13.5px;font-weight:600;font-family:var(--sans);color:var(--ink);}
+.dash-d{font-size:12px;color:var(--ink-mid);margin-top:2px;line-height:1.5;}
+
+/* ============ S8 Dense List ============ */
+.s-dlist{grid-template-rows:auto auto;align-content:center;gap:20px;}
+.dense-list-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;max-height:450px;overflow:hidden;}
+.dl-item{display:grid;grid-template-columns:36px 1fr;gap:12px;padding:15px 0;border-bottom:1px solid var(--line);}
+.dl-idx{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--clay-deep);padding-top:3px;}
+.dl-title{font-size:14.5px;font-weight:600;font-family:var(--sans);color:var(--ink);}
+.dl-desc{font-size:12.5px;margin-top:3px;color:var(--ink-mid);line-height:1.55;}
+
+/* ============ S9 Closing ============ */
+.s-close{grid-template-columns:1fr 1fr;padding:0;}
+.close-left{background:var(--ink);color:var(--card-bg);padding:28px 46px 28px 77px;display:flex;flex-direction:column;justify-content:space-between;}
+.close-right{background:var(--canvas-bg);padding:28px 77px 28px 46px;display:flex;flex-direction:column;justify-content:space-between;}
+.chrome-min{display:flex;justify-content:space-between;font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud);}
+.close-right .chrome-min{color:var(--cloud-dark);}
+.manifesto h2{font-family:var(--serif);font-size:76px;font-weight:600;line-height:1.02;color:var(--card-bg);letter-spacing:.01em;}
+.manifesto .meta{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);margin-bottom:18px;}
+.manifesto .sub{font-size:15px;margin-top:16px;color:var(--cloud);line-height:1.6;}
+.sig{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--cloud);}
+.takeaways{display:flex;flex-direction:column;justify-content:center;flex:1;}
+.take-item{display:grid;grid-template-columns:auto 1fr;gap:24px;padding:20px 0;border-bottom:1px solid var(--line);}
+.take-item:last-child{border-bottom:none;}
+.take-item .num{font-family:var(--serif);font-size:44px;font-weight:400;color:var(--cloud-dark);line-height:1;}
+.take-item h3{font-family:var(--sans);font-size:19px;font-weight:700;color:var(--ink);margin-bottom:6px;}
+.take-item p{font-size:13.5px;color:var(--ink-mid);line-height:1.6;}
+.foot{font-family:var(--sans);font-size:12px;color:var(--ink);border-top:1px solid var(--line);padding-top:16px;}
+.foot a{color:var(--clay-deep);text-decoration:underline;}
+
+/* ============ Nav Dots ============ */
+.nav-dots{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:60;}
+.nav-dots button{width:8px;height:8px;border-radius:50%;border:none;background:var(--stone);cursor:pointer;padding:0;transition:background .3s,transform .3s;}
+.nav-dots button.on{background:var(--clay);transform:scale(1.25);}
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <div class="chrome-top">
+    <span><strong>OTI</strong> · Image Attackability</span>
+    <span>AAAI 2026 · 论文汇报</span>
+  </div>
+  <div class="chrome-bottom">
+    <span>免模型 · 视觉可解释</span>
+    <span id="pageNo">01 / 09</span>
+  </div>
+
+  <!-- ============ S1 Cover ============ -->
+  <section class="slide s-cover active">
+    <div class="cover-top">
+      <span>Paper Briefing · 论文汇报</span>
+      <span>AAAI 2026</span>
+    </div>
+    <div class="cover-center stagger">
+      <div class="cover-eyebrow">Object Texture Intensity</div>
+      <h1 class="cover-title">OTI<span class="dot">.</span></h1>
+      <p class="cover-sub">一种免模型、视觉可解释的图像可攻击性度量</p>
+      <p class="cover-en">OTI: A Model-free and Visually Interpretable Measure of Image Attackability<br>Jiaming Liang · Haowei Liu · Chi-Man Pun（澳门大学 / 重庆邮电大学）</p>
+    </div>
+    <div class="cover-bottom">
+      <span>arXiv:2601.17536 · cs.CV</span>
+      <span><b>核心问题</b>：不训练、不查询任何模型，能否预判一张图有多容易被对抗攻击？</span>
+    </div>
+  </section>
+
+  <!-- ============ S2 Background ============ -->
+  <section class="slide s-dual">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">01 / Background</span>
+        <h1 class="h-1">图像可攻击性：鲁棒性分析的视角转换</h1>
+      </div>
+      <p class="lead">传统研究评估「模型有多鲁棒」，本文跟随 sample-centric 新范式，评估「一张良性图像有多容易被攻破」——同一攻击配置下，不同图像的抵抗能力差异巨大。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="fig-title">两种鲁棒性分析视角</div>
+          <svg viewBox="0 0 520 240" style="width:100%;height:auto;display:block;margin-top:8px;" role="img" aria-label="模型中心与样本中心两种视角对比示意图">
+            <!-- model-centric -->
+            <rect x="8" y="14" width="245" height="212" rx="14" fill="#f0eee6" stroke="#cccbc8"/>
+            <text x="130" y="42" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#87867f">Model-Centric</text>
+            <text x="130" y="60" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#87867f">模型中心：评估模型鲁棒性</text>
+            <rect x="90" y="80" width="80" height="56" rx="8" fill="#e3dacc" stroke="#b0aea5"/>
+            <text x="130" y="104" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#3d3d3a">鲁棒性认证</text>
+            <text x="130" y="120" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#3d3d3a">鲁棒架构 / 防御</text>
+            <circle cx="42" cy="180" r="10" fill="#b0aea5"/><circle cx="80" cy="180" r="10" fill="#b0aea5"/><circle cx="118" cy="180" r="10" fill="#b0aea5"/><circle cx="156" cy="180" r="10" fill="#b0aea5"/><circle cx="194" cy="180" r="10" fill="#b0aea5"/>
+            <text x="130" y="212" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#87867f">所有样本共用一个鲁棒性结论</text>
+            <!-- sample-centric -->
+            <rect x="267" y="14" width="245" height="212" rx="14" fill="#f5e3c7" stroke="#d97757"/>
+            <text x="390" y="42" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#c6613f">Sample-Centric（本文）</text>
+            <text x="390" y="60" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#87867f">样本中心：度量每张图的可攻击性</text>
+            <circle cx="315" cy="100" r="13" fill="#d97757"/><text x="315" y="128" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">易攻</text>
+            <circle cx="365" cy="100" r="13" fill="#e3dacc" stroke="#b0aea5"/><text x="365" y="128" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">中等</text>
+            <circle cx="415" cy="100" r="13" fill="#e3dacc" stroke="#b0aea5"/><text x="415" y="128" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">中等</text>
+            <circle cx="465" cy="100" r="13" fill="#3d3d3a"/><text x="465" y="128" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">难攻</text>
+            <text x="390" y="160" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#3d3d3a">同一攻击下，图像攻击性各不相同</text>
+            <text x="390" y="196" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#c6613f">攻击性 ↑ ＝ 鲁棒性 / 脆弱性 ↓（本文 interchangeable）</text>
+          </svg>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="fig-title">为什么要评估图像可攻击性</div>
+          <div class="def-item"><span class="def-idx">A</span><div><div class="def-h">主动学习 / 数据去偏</div><div class="def-d">挑出信息量最大、最易受扰的样本优先标注与处理</div></div></div>
+          <div class="def-item"><span class="def-idx">B</span><div><div class="def-h">对抗训练提效</div><div class="def-d">对最脆弱的图像优先生成对抗样本，降低训练成本</div></div></div>
+          <div class="def-item"><span class="def-idx">C</span><div><div class="def-h">攻击增强</div><div class="def-d">选择最易攻的图像构造子集，提升黑盒攻击成功率</div></div></div>
+          <div class="def-item"><span class="def-idx">D</span><div><div class="def-h">机理理解</div><div class="def-d">从样本侧洞察对抗扰动的有效性来源</div></div></div>
+          <div class="chip-row" style="margin-top:10px;">
+            <span class="chip">度量对象：良性图像本身</span>
+            <span class="chip">目标：排序后按采样率 α 选脆弱子集</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S3 Limitations ============ -->
+  <section class="slide s-cmp">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">02 / Motivation</span>
+        <h1 class="h-1">已有度量的两大缺陷</h1>
+      </div>
+      <p class="lead">现有攻击性度量稀缺，且都依赖一个模型代理（proxy）：在医学影像等「公开模型不可得、训练成本高昂」的场景中难以落地；特征本身也无法与人眼所见建立联系。</p>
+    </div>
+    <div class="compare-table stagger">
+      <div class="cmp-row cmp-header">
+        <span class="cmp-dim">维度</span>
+        <span class="cmp-cell">IAARS（NeurIPS-W'23）</span>
+        <span class="cmp-cell">ZGP（TOPS'25）</span>
+        <span class="cmp-cell">OTI（本文）</span>
+      </div>
+      <div class="cmp-row">
+        <span class="cmp-dim">度量依据</span>
+        <span class="cmp-cell cmp-no">代理模型的最小扰动距离，训练神经网络判别器泛化评估</span>
+        <span class="cmp-cell cmp-no">代理损失对输入梯度中，绝对值低于阈值的元素占比</span>
+        <span class="cmp-cell cmp-hl">语义目标区域内的纹理强度——纯图像内在属性</span>
+      </div>
+      <div class="cmp-row">
+        <span class="cmp-dim">是否依赖模型</span>
+        <span class="cmp-cell cmp-no">✗ 需要代理模型 + 判别器</span>
+        <span class="cmp-cell cmp-no">✗ 需要代理模型算梯度</span>
+        <span class="cmp-cell cmp-hl">✓ 完全免模型（model-free）</span>
+      </div>
+      <div class="cmp-row">
+        <span class="cmp-dim">视觉可解释性</span>
+        <span class="cmp-cell cmp-no">✗ 特征编码进黑盒判别器</span>
+        <span class="cmp-cell cmp-no">✗ 梯度分布难以直观对应图像</span>
+        <span class="cmp-cell cmp-hl">✓ 目标大小与纹理疏密，人眼可直接核对</span>
+      </div>
+      <div class="cmp-row">
+        <span class="cmp-dim">落地限制</span>
+        <span class="cmp-cell cmp-no">公开模型不可得时失效（如医学影像）</span>
+        <span class="cmp-cell cmp-no">需可微代理，跨任务迁移受限</span>
+        <span class="cmp-cell cmp-hl">分割图 + Sobel 卷积即可，分类 / 分割任务通用</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S4 Insight ============ -->
+  <section class="slide s-tri">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">03 / Empirical Insight</span>
+        <h1 class="h-1">两个「肉眼可见」的经验规律</h1>
+      </div>
+      <p class="lead">跨攻击、跨任务、跨数据集的系统观察表明：语义目标更小、纹理更弱的图像更容易被攻破——这正是本文度量的出发点。</p>
+    </div>
+    <div class="free-body free-cols-3 stagger">
+      <div class="free-col">
+        <div class="card trend-card">
+          <svg viewBox="0 0 300 150" role="img" aria-label="目标面积比例影响示意：大竖琴抵抗攻击，小竖琴被攻破">
+            <rect x="10" y="12" width="130" height="110" rx="8" fill="#f0eee6" stroke="#cccbc8"/>
+            <ellipse cx="75" cy="67" rx="42" ry="46" fill="#e3dacc" stroke="#3d3d3a" stroke-dasharray="4 3"/>
+            <text x="75" y="138" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#3d3d3a">目标占比大 → 抵抗</text>
+            <rect x="160" y="12" width="130" height="110" rx="8" fill="#f0eee6" stroke="#d97757"/>
+            <ellipse cx="225" cy="67" rx="16" ry="18" fill="#e3dacc" stroke="#d97757" stroke-dasharray="4 3"/>
+            <text x="225" y="138" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#c6613f">目标占比小 → 被攻破</text>
+          </svg>
+          <span class="trend-tag">Trend 1 · OAR</span>
+          <div class="trend-h">语义目标越小越易攻</div>
+          <div class="trend-d">论文图 2(a)：竖琴（harp）类中，被 DeCoWA 攻击成功的图像普遍目标更小、判别信息更少。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card trend-card">
+          <svg viewBox="0 0 300 150" role="img" aria-label="纹理强度影响示意：清晰纹理抵抗，水下模糊低对比被攻破">
+            <defs>
+              <pattern id="tex" width="10" height="10" patternUnits="userSpaceOnUse">
+                <path d="M0 10 L10 0 M-2 2 L2 -2 M8 12 L12 8" stroke="#87867f" stroke-width="1.4"/>
+              </pattern>
+            </defs>
+            <rect x="10" y="12" width="130" height="110" rx="8" fill="url(#tex)" stroke="#3d3d3a"/>
+            <text x="75" y="138" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#3d3d3a">强纹理 / 高对比 → 抵抗</text>
+            <rect x="160" y="12" width="130" height="110" rx="8" fill="#e3dacc" opacity=".45" stroke="#d97757"/>
+            <text x="225" y="138" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#c6613f">弱纹理 / 低对比 → 被攻破</text>
+          </svg>
+          <span class="trend-tag">Trend 2 · ITI</span>
+          <div class="trend-h">纹理越弱越易攻</div>
+          <div class="trend-d">论文图 2(b)：鲟鱼（sturgeon）类中，水下低对比、弱纹理照片比水面清晰照片更易受扰。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card trend-card" style="background:var(--manilla);border-color:var(--clay);">
+          <svg viewBox="0 0 300 150" role="img" aria-label="OTI 数值光谱：高OTI抵抗、低OTI脆弱">
+            <line x1="24" y1="60" x2="276" y2="60" stroke="#3d3d3a" stroke-width="2"/>
+            <circle cx="52" cy="60" r="9" fill="#3d3d3a"/><text x="52" y="36" text-anchor="middle" font-family="monospace" font-size="11" fill="#3d3d3a">0.2041</text><text x="52" y="92" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#3d3d3a">绿蛇·抵抗</text>
+            <circle cx="128" cy="60" r="9" fill="#87867f"/><text x="128" y="36" text-anchor="middle" font-family="monospace" font-size="11" fill="#3d3d3a">0.0820</text><text x="128" y="92" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#3d3d3a">树懒</text>
+            <circle cx="248" cy="60" r="9" fill="#d97757"/><text x="248" y="36" text-anchor="middle" font-family="monospace" font-size="11" fill="#c6613f">0.0309</text><text x="248" y="92" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#c6613f">草蛉·易攻</text>
+            <text x="150" y="128" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#87867f">OTI 越低 → 攻击后真类置信度坍塌（98% → 0.00%）</text>
+          </svg>
+          <span class="trend-tag">Implication</span>
+          <div class="trend-h">两者可合成为一个度量</div>
+          <div class="trend-d">两个趋势都是样本内在、人类可感知的属性（论文图 1），因此可以直接用图像本身构造攻击性排序依据。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S5 Method ============ -->
+  <section class="slide s-method">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">04 / Method</span>
+        <h1 class="h-1">OTI：语义目标的纹理强度</h1>
+      </div>
+      <p class="lead">把「目标在哪」与「纹理多强」相乘后求和：OTI 只依赖分割图与一次 Sobel 卷积，无需任何分类器参与打分。</p>
+    </div>
+    <div class="pipe-wrap stagger">
+      <svg viewBox="0 0 1140 190" role="img" aria-label="OTI 计算流水线：良性图像经目标提取与纹理提取后做 Hadamard 积并求和得到 OTI">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#87867f"/></marker></defs>
+        <!-- input -->
+        <rect x="10" y="55" width="130" height="80" rx="10" fill="#f0eee6" stroke="#3d3d3a" stroke-width="1.5"/>
+        <text x="75" y="90" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#141413">良性图像</text>
+        <text x="75" y="110" text-anchor="middle" font-family="monospace" font-size="10" fill="#87867f">x (C×H×W)</text>
+        <line x1="140" y1="75" x2="212" y2="48" stroke="#87867f" stroke-width="1.5" marker-end="url(#ar)"/>
+        <line x1="140" y1="115" x2="212" y2="142" stroke="#87867f" stroke-width="1.5" marker-end="url(#ar)"/>
+        <!-- object branch -->
+        <rect x="215" y="18" width="200" height="60" rx="10" fill="#faf9f5" stroke="#cccbc8"/>
+        <text x="315" y="42" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#141413">① 目标提取 object(x)</text>
+        <text x="315" y="62" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#87867f">显著性检测 VST / 分割 / 人工标注 → 二值掩码</text>
+        <!-- texture branch -->
+        <rect x="215" y="112" width="200" height="60" rx="10" fill="#faf9f5" stroke="#cccbc8"/>
+        <text x="315" y="136" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#141413">② 纹理提取 f ∗ x</text>
+        <text x="315" y="156" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#87867f">Sobel 算子卷积，提取中高频纹理响应</text>
+        <line x1="415" y1="48" x2="492" y2="88" stroke="#87867f" stroke-width="1.5" marker-end="url(#ar)"/>
+        <line x1="415" y1="142" x2="492" y2="102" stroke="#87867f" stroke-width="1.5" marker-end="url(#ar)"/>
+        <!-- hadamard -->
+        <circle cx="530" cy="95" r="34" fill="#e3dacc" stroke="#3d3d3a" stroke-width="1.5"/>
+        <text x="530" y="92" text-anchor="middle" font-family="serif" font-size="20" fill="#141413">⊙</text>
+        <text x="530" y="112" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">Hadamard</text>
+        <line x1="564" y1="95" x2="636" y2="95" stroke="#87867f" stroke-width="1.5" marker-end="url(#ar)"/>
+        <!-- sum -->
+        <rect x="640" y="65" width="170" height="60" rx="10" fill="#faf9f5" stroke="#cccbc8"/>
+        <text x="725" y="89" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#141413">③ 绝对值求和 ‖·‖₁</text>
+        <text x="725" y="109" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#87867f">只统计目标区域内的纹理能量</text>
+        <line x1="810" y1="95" x2="882" y2="95" stroke="#87867f" stroke-width="1.5" marker-end="url(#ar)"/>
+        <!-- output -->
+        <rect x="886" y="55" width="240" height="80" rx="10" fill="#f5e3c7" stroke="#d97757" stroke-width="1.5"/>
+        <text x="1006" y="88" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#c6613f">OTI 分数 → 攻击性排序</text>
+        <text x="1006" y="112" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#87867f">OTI 低 ⇒ 目标小 / 纹理弱 ⇒ 更易被攻击</text>
+      </svg>
+    </div>
+    <div class="formula-row stagger">
+      <div class="formula-card">
+        <div class="fc-name">目标面积比例 OAR</div>
+        <div class="fc-f">OAR(<i>x</i>) = <i>1</i>⁄<sub>C·H·W</sub> ‖object(<i>x</i>)‖₁</div>
+        <div class="fc-d">量化趋势一：任务相关目标占画面的比例</div>
+      </div>
+      <div class="formula-card">
+        <div class="fc-name">图像纹理强度 ITI</div>
+        <div class="fc-f">ITI(<i>x</i>) = <i>1</i>⁄<sub>C·H·W</sub> ‖<i>f</i> ∗ <i>x</i>‖₁</div>
+        <div class="fc-d">量化趋势二：全图绝对纹理值之和（f 取 Sobel）</div>
+      </div>
+      <div class="formula-card hl">
+        <div class="fc-name" style="color:var(--clay-deep);">目标纹理强度 OTI（最终度量）</div>
+        <div class="fc-f">OTI(<i>x</i>) = <i>1</i>⁄<sub>C·H·W</sub> ‖object(<i>x</i>) ⊙ (<i>f</i> ∗ <i>x</i>)‖₁</div>
+        <div class="fc-d">融合 OAR 与 ITI 的互补信息：只数「语义目标内」的纹理</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S6 Explanation ============ -->
+  <section class="slide s-dual">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">05 / Why It Works</span>
+        <h1 class="h-1">两条理论解释线</h1>
+      </div>
+      <p class="lead">OTI 不是经验凑数：作者分别从决策边界几何与对抗扰动的频谱特性，解释了「目标纹理强度」为何能刻画攻击性。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="fig-title">解释一 · 决策边界视角</div>
+          <svg viewBox="0 0 520 230" style="width:100%;height:auto;display:block;margin-top:6px;" role="img" aria-label="决策边界示意图：脆弱样本距边界近，退化向量使鲁棒样本靠近边界">
+            <path d="M60 20 C 200 90, 200 150, 460 210" fill="none" stroke="#3d3d3a" stroke-width="2.5" stroke-dasharray="7 5"/>
+            <text x="330" y="120" font-family="sans-serif" font-size="11" fill="#87867f" transform="rotate(28 330 120)">决策边界</text>
+            <circle cx="420" cy="60" r="12" fill="#3d3d3a"/>
+            <text x="420" y="32" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#141413">鲁棒样本（OTI 高）</text>
+            <text x="420" y="92" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#87867f">距边界远，需多步扰动</text>
+            <circle cx="210" cy="185" r="12" fill="#d97757"/>
+            <text x="210" y="217" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#c6613f">脆弱样本（OTI 低）</text>
+            <text x="120" y="165" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#87867f">距边界近，几步即越界</text>
+            <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#d97757"/></marker></defs>
+            <path d="M395 85 C 330 110, 290 130, 245 160" fill="none" stroke="#d97757" stroke-width="2" marker-end="url(#ar2)"/>
+            <text x="330" y="105" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#c6613f">退化向量：缩小目标 / 模糊 ⇒ 逼近边界</text>
+          </svg>
+          <div class="fig-note">小目标降低判别信息与信噪比，模糊丢失高频细节——两者都让样本更贴近决策边界。OTI 本质上是在估计这个「相对退化向量」的大小。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="fig-title">解释二 · 中高频频谱视角</div>
+          <svg viewBox="0 0 520 230" style="width:100%;height:auto;display:block;margin-top:6px;" role="img" aria-label="频域示意图：对抗扰动能量集中于中高频，图像纹理提供中高频防御">
+            <line x1="40" y1="190" x2="490" y2="190" stroke="#cccbc8" stroke-width="1.5"/>
+            <text x="265" y="218" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#87867f">频率 →（低 · 中 · 高）</text>
+            <path d="M50 185 C 110 178, 150 150, 200 120 C 250 92, 300 60, 350 70 C 400 80, 440 120, 480 150" fill="none" stroke="#d97757" stroke-width="2.5"/>
+            <text x="360" y="52" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#c6613f">对抗扰动：中高频能量占主导</text>
+            <path d="M50 100 C 110 90, 160 78, 220 96 C 280 114, 340 150, 400 158 C 440 163, 465 165, 485 168" fill="none" stroke="#3d3d3a" stroke-width="2" stroke-dasharray="5 4"/>
+            <text x="150" y="66" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#141413">图像纹理：OTI 度量的中高频成分</text>
+            <text x="265" y="140" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#87867f">纹理越强，越能抵御扰动的中高频冲击</text>
+          </svg>
+          <div class="fig-note" style="margin-top:8px;">已有研究认为对抗扰动依赖中高频成分，且高频能量与攻击性能正相关。OTI 恰好量化了图像中「语义相关的中高频信息」存量：OTI 低 ⇒ 中高频储备少 ⇒ 难以抵抗扰动冲击。</div>
+          <div class="chip-row" style="margin-top:10px;">
+            <span class="chip">边界视角：刻画退化向量大小</span>
+            <span class="chip">频谱视角：刻画中高频储备</span>
+            <span class="chip">共同建立图像↔攻击性的视觉联系</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S7 Results ============ -->
+  <section class="slide s-dash">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">06 / Results</span>
+        <h1 class="h-1">跨攻击、跨防御的一致性增益</h1>
+      </div>
+      <p class="lead">在 ImageNet-50K 上按 OTI 排序取最易攻的 α 子集发起攻击。以 α=100%（等价随机采样）为基线，α=10% 时攻击成功率平均提升：</p>
+    </div>
+    <div class="dash-metrics stagger">
+      <div class="dash-metric"><div class="dm-value">+13.39%</div><div class="dm-label">单代理非定向攻击<br>（6 种 SOTA 基准 · R50 / ViT-B 代理）</div></div>
+      <div class="dash-metric"><div class="dm-value">+6.79%</div><div class="dm-label">单代理定向攻击<br>（SU / Logit Margin / CFM / FFT）</div></div>
+      <div class="dash-metric"><div class="dm-value">+13.55%</div><div class="dm-label">集成攻击<br>（Ens / AdaEA / SMER / CWA）</div></div>
+      <div class="dash-metric"><div class="dm-value">+12.24%</div><div class="dm-label">对抗训练防御模型<br>（6 个 AT 模型仍被有效区分）</div></div>
+    </div>
+    <div class="dash-body stagger">
+      <div class="dash-chart">
+        <div class="fig-title" style="margin-bottom:6px;">采样率越低，增益越大（示意趋势，源自论文图 5–7）</div>
+        <svg viewBox="0 0 520 190" role="img" aria-label="不同采样率下OTI选样相对随机采样的ASR增益柱状示意图">
+          <line x1="40" y1="160" x2="500" y2="160" stroke="#cccbc8" stroke-width="1.5"/>
+          <!-- groups: SR 10/40/70 -->
+          <g font-family="sans-serif" font-size="11" text-anchor="middle">
+            <rect x="70"  y="30"  width="46" height="130" fill="#d97757"/><text x="93"  y="22" fill="#c6613f" font-weight="700">大</text><text x="93"  y="178" fill="#3d3d3a">α=10%</text>
+            <rect x="130" y="70"  width="46" height="90"  fill="#d97757" opacity=".72"/><text x="153" y="178" fill="#3d3d3a">α=40%</text>
+            <rect x="190" y="105" width="46" height="55"  fill="#d97757" opacity=".45"/><text x="213" y="178" fill="#3d3d3a">α=70%</text>
+            <rect x="250" y="158" width="46" height="2"   fill="#b0aea5"/><text x="273" y="178" fill="#87867f">α=100%（随机）</text>
+            <text x="392" y="60" fill="#3d3d3a" font-size="12" font-weight="600">增益随采样率单调变化：</text>
+            <text x="392" y="82" fill="#87867f" font-size="11">只挑 10% 的图，</text>
+            <text x="392" y="100" fill="#87867f" font-size="11">攻击效果反而最好</text>
+            <text x="392" y="130" fill="#87867f" font-size="11">⇒ OTI 排序准确</text>
+          </g>
+        </svg>
+      </div>
+      <div class="dash-highlights">
+        <div class="dash-item"><span class="dash-dot"></span><div><div class="dash-h">查询攻击更省扰动</div><div class="dash-d">ADBA / TtBA 中，OTI 选出的图像所需 L∞ / L2 扰动范数显著更小</div></div></div>
+        <div class="dash-item"><span class="dash-dot"></span><div><div class="dash-h">实验覆盖面广</div><div class="dash-d">17+ 种攻击基准、CNN/ViT 双代理、8 个无防御 + 6 个防御目标模型</div></div></div>
+        <div class="dash-item"><span class="dash-dot"></span><div><div class="dash-h">计算高效</div><div class="dash-d">一次显著性检测 + Sobel 卷积即可完成打分，无需梯度与训练</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S8 Ablation & Generalization ============ -->
+  <section class="slide s-dlist">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">07 / Ablation &amp; Generalization</span>
+        <h1 class="h-1">消融与跨域泛化</h1>
+      </div>
+      <p class="lead">OAR 与 ITI 是互补的鲁棒性特征，融合后的 OTI 全面占优；且度量可迁移到小数据、非自然图像与分割任务。</p>
+    </div>
+    <div class="dense-list-grid stagger">
+      <div class="dl-item"><span class="dl-idx">01</span><div><div class="dl-title">消融排序：OTI &gt; OAR &gt; ITI &gt; 随机</div><div class="dl-desc">六种非定向攻击基准下一致成立，验证两趋势融合的必要性</div></div></div>
+      <div class="dl-item"><span class="dl-idx">02</span><div><div class="dl-title">OAR 为何强于 ITI</div><div class="dl-desc">OAR 只计语义相关元素；ITI 混入全图（可能语义无关的）纹理信息</div></div></div>
+      <div class="dl-item"><span class="dl-idx">03</span><div><div class="dl-title">分割任务同样有效</div><div class="dl-desc">Kvasir-SEG 仅 200 张、非自然医学图像，低 OTI 息肉样本 F1 从 0.97 跌至 0.007</div></div></div>
+      <div class="dl-item"><span class="dl-idx">04</span><div><div class="dl-title">对防御模型依然可靠</div><div class="dl-desc">对抗训练模型上 α=10% 选样仍较随机采样平均高 12.24% ASR</div></div></div>
+      <div class="dl-item"><span class="dl-idx">05</span><div><div class="dl-title">实现细节务实</div><div class="dl-desc">ImageNet 用显著性检测器 VST 代替分割（语义≈显著）；Kvasir-SEG 直接用人工标注掩码</div></div></div>
+      <div class="dl-item"><span class="dl-idx">06</span><div><div class="dl-title">局限与展望</div><div class="dl-desc">目前仅限图像模态；向音频、文本等模态推广是作者指出的未来方向</div></div></div>
+    </div>
+  </section>
+
+  <!-- ============ S9 Closing ============ -->
+  <section class="slide s-close">
+    <div class="close-left">
+      <div class="chrome-min"><span>09 / 09</span><span>Closing</span></div>
+      <div class="manifesto stagger">
+        <div class="meta">Take the message home</div>
+        <h2>纹理即防线</h2>
+        <div class="sub">一张图有多容易被攻破，看它的语义目标里还剩下多少纹理——不必碰任何模型，人眼也能核对。</div>
+      </div>
+      <div class="sig"><span>OTI · AAAI 2026</span><span>arXiv:2601.17536</span></div>
+    </div>
+    <div class="close-right">
+      <div class="chrome-min"><span>Takeaways</span><span>03 Points</span></div>
+      <div class="takeaways stagger">
+        <div class="take-item"><div class="num">01</div><div><h3>首个免模型 + 可解释的攻击性度量</h3><p>OTI = 语义目标区域内的绝对纹理强度，摆脱代理模型与黑盒特征</p></div></div>
+        <div class="take-item"><div class="num">02</div><div><h3>双重理论解释</h3><p>决策边界视角（退化向量）与中高频视角（扰动能量 vs 纹理储备）互为印证</p></div></div>
+        <div class="take-item"><div class="num">03</div><div><h3>简单但跨场景有效</h3><p>非定向 / 定向 / 集成 / 查询 / 防御 / 分割六类设定下，α=10% 选样均显著优于随机</p></div></div>
+      </div>
+      <div class="foot">→ 代码开源：github.com/chinaliangjiaming/OTI ｜ 下一步：结合原文精读方法细节</div>
+    </div>
+  </section>
+
+  <div class="nav-dots" id="dots"></div>
+</div>
+
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var canvas=document.getElementById('canvas');
+  var dotsBox=document.getElementById('dots');
+  var pageNo=document.getElementById('pageNo');
+  var cur=0,N=slides.length;
+
+  // centering + scaling on the single canvas element
+  function fit(){
+    var s=Math.min(window.innerWidth/1280, window.innerHeight/720)*0.96;
+    canvas.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  window.addEventListener('resize',fit); fit();
+
+  // dots
+  slides.forEach(function(_,i){
+    var b=document.createElement('button');
+    b.setAttribute('aria-label','slide '+(i+1));
+    b.addEventListener('click',function(){go(i);});
+    dotsBox.appendChild(b);
+  });
+  var dots=[].slice.call(dotsBox.children);
+
+  function go(i){
+    if(i<0||i>=N||i===cur&&slides[i].classList.contains('active'))return;
+    slides[cur].classList.remove('active');
+    cur=i;
+    slides[cur].classList.add('active');
+    dots.forEach(function(d,k){d.classList.toggle('on',k===cur);});
+    pageNo.textContent=('0'+(cur+1)).slice(-2)+' / 0'+N;
+    // suppress global chrome on closing slide (it carries its own)
+    var close=slides[cur].classList.contains('s-close');
+    document.querySelector('.chrome-top').style.opacity=close?0:1;
+    document.querySelector('.chrome-bottom').style.opacity=close?0:1;
+  }
+  go(0);
+
+  // keyboard
+  window.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home'){go(0);}
+    else if(e.key==='End'){go(N-1);}
+  });
+
+  // wheel with throttle
+  var lock=false;
+  window.addEventListener('wheel',function(e){
+    if(lock)return;
+    if(Math.abs(e.deltaY)<24)return;
+    lock=true; setTimeout(function(){lock=false;},650);
+    go(e.deltaY>0?cur+1:cur-1);
+  },{passive:true});
+
+  // touch swipe
+  var tx=null;
+  window.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});
+  window.addEventListener('touchend',function(e){
+    if(tx===null)return;
+    var dx=e.changedTouches[0].clientX-tx; tx=null;
+    if(Math.abs(dx)>48)go(dx<0?cur+1:cur-1);
+  },{passive:true});
+})();
+</script>
+</body>
+</html>
