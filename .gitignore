@@ -25,5 +25,6 @@ __pycache__/
 
 # 依赖与工具产物
 node_modules
+.tmp/
 .trae/documents
 .trae/specs
