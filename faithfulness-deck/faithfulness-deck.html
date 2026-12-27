@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attribution Importance · 忠实度度量 · 论文汇报</title>
+<style>
+/* ============ Anthropic Style Tokens ============ */
+:root{
+  --ink:#141413; --ink-mid:#3d3d3a;
+  --canvas-bg:#f0eee6; --card-bg:#faf9f5;
+  --manilla:#f5e3c7; --oat:#e3dacc;
+  --stone:#cccbc8; --cloud:#b0aea5; --cloud-dark:#87867f;
+  --clay:#d97757; --clay-deep:#c6613f;
+  --line:#cccbc8;
+  --serif:ui-serif,Georgia,"Songti SC","Noto Serif SC","Source Han Serif SC","Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --pad-x:72px; --pad-y:56px;
+  --radius:24px; --radius-sm:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{background:#d8d5ca;font-family:var(--serif);color:var(--ink);overflow:hidden;}
+
+/* ============ Canvas ============ */
+#canvas{
+  position:fixed;top:50%;left:50%;
+  width:1280px;height:720px;
+  transform:translate(-50%,-50%) scale(1);
+  background:var(--canvas-bg);
+  box-shadow:0 10px 60px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.10);
+  overflow:hidden;
+}
+
+/* ============ Chrome ============ */
+.chrome-top,.chrome-bottom{
+  position:absolute;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 var(--pad-x);height:40px;
+  font-family:var(--sans);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--cloud-dark);
+  pointer-events:none;transition:opacity .3s;
+}
+.chrome-top{top:14px;}
+.chrome-bottom{bottom:14px;}
+.chrome-top strong,.chrome-bottom strong{font-weight:600;color:var(--ink-mid);}
+
+/* ============ Slides ============ */
+.slide{
+  position:absolute;inset:0;
+  display:grid;
+  padding:var(--pad-y) var(--pad-x);
+  opacity:0;visibility:hidden;
+  transition:opacity .5s cubic-bezier(.2,.7,.2,1),visibility .5s;
+}
+.slide.active{opacity:1;visibility:visible;}
+.slide.active .stagger>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both;}
+.slide.active .stagger>*:nth-child(1){animation-delay:.05s}
+.slide.active .stagger>*:nth-child(2){animation-delay:.15s}
+.slide.active .stagger>*:nth-child(3){animation-delay:.25s}
+.slide.active .stagger>*:nth-child(4){animation-delay:.35s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ============ Type ============ */
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cloud-dark);}
+.h-1{font-family:var(--serif);font-size:42px;line-height:1.12;font-weight:600;color:var(--ink);letter-spacing:-.01em;}
+.lead{font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--ink-mid);}
+.accent{color:var(--clay-deep);}
+.mono{font-family:var(--mono);}
+.hl{background:var(--manilla);padding:0 4px;border-radius:3px;}
+
+/* ============ Shared ============ */
+.card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;}
+.dense-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.dense-head .h-1{font-size:42px;line-height:1.1;margin-top:12px;}
+.dense-head .lead{max-width:50ch;font-size:14.5px;align-self:end;}
+.free-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.free-head .h-1{font-size:42px;line-height:1.1;margin-top:12px;}
+.free-head .lead{max-width:50ch;font-size:14.5px;align-self:end;}
+
+/* ============ S1 Cover ============ */
+.s-cover{grid-template-rows:auto 1fr auto;gap:0;}
+.cover-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);padding-bottom:22px;border-bottom:1px solid var(--line);}
+.cover-center{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:12px 0;}
+.cover-eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:18px;}
+.cover-title{font-family:var(--serif);font-size:76px;line-height:1.02;font-weight:600;color:var(--ink);letter-spacing:-.015em;max-width:1020px;}
+.cover-title .dot{color:var(--clay);}
+.cover-en{margin-top:18px;font-family:var(--sans);font-size:16px;line-height:1.5;color:var(--ink-mid);max-width:78ch;}
+.cover-sub{margin-top:14px;font-size:22px;font-weight:600;color:var(--ink);letter-spacing:.02em;}
+.cover-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;padding-top:20px;border-top:1px solid var(--line);}
+.cover-meta-tag{font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);}
+.cover-meta-val{font-family:var(--sans);font-size:15px;font-weight:600;color:var(--ink);margin-top:6px;line-height:1.4;}
+
+/* ============ Free Layouts ============ */
+.s-free-single{grid-template-rows:auto auto;gap:20px;height:100%;align-content:center;}
+.s-free-dual{grid-template-rows:auto auto;gap:20px;height:100%;align-content:center;}
+.s-free-triple{grid-template-rows:auto auto;gap:20px;height:100%;align-content:center;}
+.free-body{display:flex;flex-direction:column;gap:16px;overflow:hidden;}
+.free-body.free-cols-2{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch;overflow:hidden;}
+.free-body.free-cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px;align-items:stretch;overflow:hidden;}
+.free-col{display:flex;flex-direction:column;gap:14px;min-height:0;}
+.free-col>.card{flex:1;}
+.card-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:8px;}
+.card-h{font-family:var(--sans);font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px;}
+.card-d{font-size:13px;line-height:1.62;color:var(--ink-mid);}
+.card-d b{color:var(--ink);font-weight:600;}
+
+/* ============ Nav Dots ============ */
+.nav-dots{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:60;}
+.nav-dots button{width:8px;height:8px;border-radius:50%;border:none;background:var(--stone);cursor:pointer;padding:0;transition:background .3s,transform .3s;}
+.nav-dots button.on{background:var(--clay);transform:scale(1.25);}
+/* ============ Pipeline (S2) ============ */
+.pipe-wrap{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px 16px;}
+.pipe-steps{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr 28px 1fr;align-items:stretch;gap:0;}
+.pipe-arrow{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:18px;color:var(--clay-deep);}
+.pipe-step{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;}
+.pipe-step .ps-n{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--clay-deep);}
+.pipe-step .ps-t{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--ink);margin-top:4px;}
+.pipe-step .ps-d{font-size:11.5px;line-height:1.5;color:var(--ink-mid);margin-top:5px;}
+.sent-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.tok{font-family:var(--sans);font-size:12px;padding:4px 9px;border-radius:6px;background:var(--card-bg);border:1px solid var(--line);color:var(--cloud-dark);}
+.tok.hot{background:var(--manilla);border-color:var(--clay);color:var(--ink);font-weight:600;}
+.formula-strip{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.f-box{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 16px;}
+.f-box .fb-name{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.f-box .fb-formula{font-family:var(--serif);font-size:14.5px;line-height:1.65;color:var(--ink);margin-top:5px;}
+.f-box .fb-read{font-size:11.5px;line-height:1.5;color:var(--cloud-dark);margin-top:4px;}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25;margin:0 2px;}
+.frac .num{border-bottom:1px solid var(--ink);padding:0 3px 1px;}
+.frac .den{padding:1px 3px 0;}
+
+/* ============ Toy Example (S3) ============ */
+.toy-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.toy-card{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;}
+.toy-card .t-name{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.toy-card .t-role{font-family:var(--mono);font-size:10px;color:var(--cloud-dark);letter-spacing:.08em;margin-top:2px;}
+.toy-tokens{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}
+.toy-tok{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.toy-tok .tt-word{font-family:var(--sans);font-size:11.5px;padding:3px 7px;border-radius:5px;border:1px solid var(--line);background:var(--card-bg);color:var(--ink-mid);}
+.toy-tok.top .tt-word{background:var(--manilla);border-color:var(--clay);font-weight:700;color:var(--ink);}
+.toy-tok .tt-bar{width:34px;height:5px;border-radius:3px;background:var(--oat);overflow:hidden;}
+.toy-tok .tt-fill{height:100%;background:var(--clay);border-radius:3px;}
+.toy-tok .tt-score{font-family:var(--mono);font-size:9.5px;color:var(--cloud-dark);}
+.toy-verdict{margin-top:10px;padding:9px 12px;border-left:3px solid var(--clay);background:var(--manilla);border-radius:0 8px 8px 0;font-size:12px;line-height:1.55;color:var(--ink);}
+.issue{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);}
+.issue:last-child{border-bottom:none;}
+.issue .i-n{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--clay-deep);padding-top:3px;}
+.issue .i-t{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--ink);}
+.issue .i-d{font-size:12.5px;line-height:1.55;color:var(--ink-mid);margin-top:3px;}
+
+/* ============ Soft Erasure Diagram (S4) ============ */
+.erasure-grid{display:flex;flex-direction:column;gap:10px;}
+.er-block{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;}
+.er-block .eb-tag{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);}
+.er-row{display:flex;align-items:center;gap:10px;margin-top:7px;}
+.er-label{width:74px;font-family:var(--sans);font-size:11px;font-weight:600;color:var(--ink-mid);flex:none;line-height:1.35;}
+.er-cells{display:flex;gap:4px;}
+.er-cell{width:22px;height:22px;border-radius:5px;background:var(--clay);opacity:.9;}
+.er-cell.drop{background:var(--card-bg);border:1px dashed var(--cloud-dark);opacity:.55;}
+.er-cell.soft-keep{background:var(--clay);}
+.er-cell.soft-drop{background:var(--card-bg);border:1px dashed var(--cloud-dark);opacity:.5;}
+.er-arrow{font-family:var(--mono);font-size:13px;color:var(--cloud-dark);flex:none;}
+.er-note{font-size:11px;color:var(--cloud-dark);line-height:1.45;margin-top:6px;}
+.big-formula{font-family:var(--serif);font-size:22px;line-height:1.55;color:var(--ink);margin-top:6px;}
+.legend{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);}
+.legend div{display:grid;grid-template-columns:56px 1fr;gap:8px;font-size:12px;line-height:1.5;color:var(--ink-mid);}
+.legend b{font-family:var(--mono);font-size:11.5px;color:var(--clay-deep);font-weight:600;}
+.note-strip{display:flex;gap:14px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--ink-mid);background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;}
+.note-strip .rule{width:3px;align-self:stretch;background:var(--clay);border-radius:2px;flex:none;}
+
+/* ============ Metric Cards (S5) ============ */
+.metric-card{display:flex;flex-direction:column;gap:9px;}
+.mc-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+.mc-name{font-family:var(--sans);font-size:17px;font-weight:700;color:var(--ink);}
+.mc-tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--clay-deep);}
+.mc-intu{font-size:12.5px;line-height:1.55;color:var(--ink-mid);background:var(--canvas-bg);border-radius:8px;padding:8px 10px;}
+.mc-formula{font-family:var(--serif);font-size:15px;line-height:1.75;color:var(--ink);}
+.mc-q{font-family:var(--mono);font-size:11px;color:var(--ink-mid);border-top:1px dashed var(--line);padding-top:7px;}
+.mc-q b{color:var(--clay-deep);}
+
+/* ============ Diagnosticity (S6) ============ */
+.diag-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:24px;align-items:stretch;}
+.diag-formula{background:var(--manilla);border:1px solid var(--clay);border-radius:var(--radius-sm);padding:12px 16px;font-family:var(--serif);font-size:17px;line-height:1.6;color:var(--ink);}
+.pair-row{display:grid;grid-template-columns:1fr 44px 1fr 54px 1fr;gap:6px;align-items:center;}
+.pair-box{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 10px;}
+.pair-box.win{background:var(--manilla);border-color:var(--clay);}
+.pair-box .pb-k{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--cloud-dark);text-transform:uppercase;}
+.pair-box .pb-v{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--ink);margin-top:3px;}
+.pair-box .pb-s{font-size:11px;color:var(--ink-mid);margin-top:2px;}
+.pair-op{text-align:center;font-family:var(--mono);font-size:15px;color:var(--clay-deep);}
+.pair-out{text-align:center;font-family:var(--sans);font-size:22px;font-weight:700;color:var(--clay-deep);}
+.diag-legend{display:flex;flex-direction:column;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.5;color:var(--ink-mid);}
+.diag-legend b{font-family:var(--mono);color:var(--clay-deep);font-weight:600;}
+
+/* ============ Chart (S7) ============ */
+.s-chart{grid-template-rows:auto 1fr;gap:16px;padding-top:56px;padding-bottom:56px;}
+.chart-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.chart-head .h-1{font-size:38px;margin-top:10px;}
+.chart-head .lead{max-width:52ch;font-size:14px;align-self:end;}
+.chart-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;min-height:0;}
+.chart-panel{background:var(--card-bg);padding:16px 20px;display:flex;flex-direction:column;gap:8px;min-height:0;}
+.chart-cap{display:flex;align-items:baseline;gap:12px;}
+.chart-title{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--clay-deep);}
+.chart-subtitle{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--ink);}
+.chart-area{flex:1;min-height:0;}
+.chart-area svg{width:100%;height:100%;display:block;}
+.chart-foot{font-size:11px;line-height:1.45;color:var(--cloud-dark);}
+
+/* ============ Dense Table (S8) ============ */
+.s-dense-table{grid-template-rows:auto auto auto;align-content:center;gap:14px;}
+.dense-table{display:flex;flex-direction:column;}
+.dt-row{display:grid;grid-template-columns:150px repeat(4,1fr);padding:10px 16px;border-bottom:1px solid var(--line);align-items:center;font-size:13.5px;text-align:center;}
+.dt-row .dt-label{text-align:left;font-family:var(--sans);font-weight:600;font-size:12.5px;color:var(--ink);}
+.dt-header{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--oat);border-radius:var(--radius-sm) var(--radius-sm) 0 0;border-bottom:none;color:var(--ink-mid);}
+.dt-row.avg{border-top:1px solid var(--ink-mid);border-bottom:none;font-weight:700;background:var(--card-bg);border-radius:0 0 var(--radius-sm) var(--radius-sm);}
+.dt-soft{color:var(--clay-deep);font-weight:700;}
+.dt-bad{color:var(--cloud-dark);text-decoration:line-through;text-decoration-color:var(--cloud-dark);}
+.dt-note{font-family:var(--mono);font-size:10px;color:var(--clay-deep);vertical-align:super;}
+.takeaway-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.tk-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;}
+.tk-card .tk-h{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.tk-card .tk-d{font-size:11.5px;line-height:1.5;color:var(--ink-mid);margin-top:3px;}
+
+/* ============ Cases & Length (S9) ============ */
+.case-row{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:start;}
+.case-row:last-child{border-bottom:none;}
+.case-tag{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--clay-deep);padding-top:2px;line-height:1.35;}
+.case-h{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.case-d{font-size:11.5px;line-height:1.55;color:var(--ink-mid);margin-top:2px;}
+.case-d b{color:var(--clay-deep);font-weight:700;}
+.case-d s{color:var(--cloud-dark);}
+.len-chart{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 10px 4px;}
+.len-chart svg{width:100%;height:150px;display:block;}
+.len-note{font-size:12px;line-height:1.55;color:var(--ink-mid);}
+.len-note b{color:var(--ink);font-weight:600;}
+
+/* ============ Closing (S10) ============ */
+.s-close{grid-template-columns:1fr 1fr;padding:0;}
+.close-left{background:var(--ink);color:var(--card-bg);padding:28px 46px 28px 77px;display:flex;flex-direction:column;justify-content:space-between;}
+.close-right{background:var(--canvas-bg);padding:28px 77px 28px 46px;display:flex;flex-direction:column;justify-content:space-between;}
+.chrome-min{display:flex;justify-content:space-between;font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud);}
+.close-right .chrome-min{color:var(--cloud-dark);}
+.manifesto h2{font-family:var(--serif);font-size:74px;font-weight:600;line-height:1.04;color:var(--card-bg);letter-spacing:.01em;}
+.manifesto .meta{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);margin-bottom:18px;}
+.manifesto .sub{font-size:15px;margin-top:16px;color:var(--cloud);line-height:1.6;}
+.sig{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--cloud);margin-bottom:24px;}
+.takeaways{display:flex;flex-direction:column;justify-content:center;flex:1;}
+.take-item{display:grid;grid-template-columns:auto 1fr;gap:22px;padding:17px 0;border-bottom:1px solid var(--line);}
+.take-item:last-child{border-bottom:none;}
+.take-item .num{font-family:var(--serif);font-size:42px;font-weight:400;color:var(--cloud-dark);line-height:1;}
+.take-item h3{font-family:var(--sans);font-size:18px;font-weight:700;color:var(--ink);margin-bottom:5px;}
+.take-item p{font-size:13px;color:var(--ink-mid);line-height:1.6;}
+.foot{font-family:var(--sans);font-size:12px;color:var(--ink);border-top:1px solid var(--line);padding-top:14px;margin-bottom:24px;}
+.foot a{color:var(--clay-deep);text-decoration:underline;}
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <div class="chrome-top">
+    <span><strong>Faithfulness Metrics</strong> · Attribution Importance</span>
+    <span>ACL 2023 · 论文汇报</span>
+  </div>
+  <div class="chrome-bottom">
+    <span>软擦除 · Soft-NS / Soft-NC</span>
+    <span id="pageNo">01 / 10</span>
+  </div>
+
+  <!-- ============ S1 Cover ============ -->
+  <section class="slide s-cover active">
+    <div class="cover-top">
+      <span>Paper Briefing · 论文汇报</span>
+      <span>ACL 2023 · Long Paper</span>
+    </div>
+    <div class="cover-center stagger">
+      <div class="cover-eyebrow">Faithfulness Metrics · Soft Erasure</div>
+      <h1 class="cover-title">把归因重要性带回忠实度<span class="dot">.</span></h1>
+      <p class="cover-en">Incorporating Attribution Importance for Improving Faithfulness Metrics<br>Zhixue Zhao · Nikolaos Aletras — University of Sheffield</p>
+      <p class="cover-sub">不删整词，按分数遮挡向量元素：两个更稳的忠实度指标</p>
+    </div>
+    <div class="cover-bottom">
+      <div><div class="cover-meta-tag">Venue</div><div class="cover-meta-val">ACL 2023</div></div>
+      <div><div class="cover-meta-tag">Authors</div><div class="cover-meta-val">Zhixue Zhao · Nikolaos Aletras</div></div>
+      <div><div class="cover-meta-tag">Affiliation</div><div class="cover-meta-val">University of Sheffield</div></div>
+      <div><div class="cover-meta-tag">Code</div><div class="cover-meta-val">github.com/casszhao/SoftFaith</div></div>
+    </div>
+  </section>
+
+  <!-- ============ S2 Background ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">01 / Background</span>
+        <h1 class="h-1">先弄清：被评价的到底是什么</h1>
+      </div>
+      <p class="lead">特征归因方法给每个 token 打一个重要性分数；忠实度衡量这些分数是否真的反映模型推理。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="pipe-wrap">
+        <div class="pipe-steps">
+          <div class="pipe-step">
+            <div class="ps-n">STEP 01</div>
+            <div class="ps-t">输入与预测</div>
+            <div class="ps-d">文本 X 送入模型，得到预测类别 ŷ 与概率 p(ŷ|X)</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <div class="ps-n">STEP 02</div>
+            <div class="ps-t">特征归因 FA</div>
+            <div class="ps-d">给每个 token 打分 aᵢ，如 Attention、梯度、IG、DeepLift</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <div class="ps-n">STEP 03</div>
+            <div class="ps-t">抽取解释</div>
+            <div class="ps-d">取分数最高的 top-k 个 token，组成 rationale R</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <div class="ps-n">STEP 04</div>
+            <div class="ps-t">忠实度测量</div>
+            <div class="ps-d">删除 R 或只保留 R，观察 p(ŷ|·) 下降多少</div>
+          </div>
+        </div>
+        <div class="sent-row">
+          <span class="tok">The</span><span class="tok">film</span><span class="tok">was</span><span class="tok hot">great</span><span class="tok">,</span><span class="tok">but</span><span class="tok">the</span><span class="tok">ending</span><span class="tok">felt</span><span class="tok hot">slow</span><span class="tok">.</span>
+          <span class="tok" style="background:transparent;border-style:dashed;">示意：top-2 rationale R = { great, slow }</span>
+        </div>
+      </div>
+      <div class="formula-strip">
+        <div class="f-box">
+          <div class="fb-name">NS · Normalized Sufficiency（归一化充分性）</div>
+          <div class="fb-formula">S = 1 − max(0, p(ŷ|X) − p(ŷ|R))　　NS = <span class="frac"><span class="num">S − S₀</span><span class="den">1 − S₀</span></span></div>
+          <div class="fb-read">只保留 rationale 后，模型对原预测还剩下多少置信？越接近 1 越忠实。</div>
+        </div>
+        <div class="f-box">
+          <div class="fb-name">NC · Normalized Comprehensiveness（归一化全面性）</div>
+          <div class="fb-formula">C = max(0, p(ŷ|X) − p(ŷ|X\R))　　NC = <span class="frac"><span class="num">C</span><span class="den">1 − S₀</span></span></div>
+          <div class="fb-read">删掉 rationale 后，预测概率掉多少？掉得越多，说明 R 越关键、越忠实。</div>
+        </div>
+      </div>
+      <div class="note-strip">
+        <div class="rule"></div>
+        <div><b>符号约定：</b>X 为完整输入，X\R 为删去 rationale 的输入，ŷ 为模型在完整输入上的预测，S₀ = S(X, ŷ, 0) 为全零输入的基线充分性（归一化常数，让不同模型与任务可比）。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S3 Motivation ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">02 / Motivation</span>
+        <h1 class="h-1">硬擦除把重要性压成了 0 / 1</h1>
+      </div>
+      <p class="lead">只保留或删除 top-k，等于把入选 token 视为同等重要，还会制造分布外输入。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Toy Example · 论文 Figure 1</div>
+          <div class="card-h">两个归因方法，选出同样的 top-2</div>
+          <div class="toy-grid">
+            <div class="toy-card">
+              <div class="t-name">FA A</div>
+              <div class="t-role">TOP-2 = like, movie</div>
+              <div class="toy-tokens">
+                <div class="toy-tok"><span class="tt-word">I</span><span class="tt-bar"><span class="tt-fill" style="width:2%"></span></span><span class="tt-score">.02</span></div>
+                <div class="toy-tok"><span class="tt-word">really</span><span class="tt-bar"><span class="tt-fill" style="width:5%"></span></span><span class="tt-score">.05</span></div>
+                <div class="toy-tok top"><span class="tt-word">like</span><span class="tt-bar"><span class="tt-fill" style="width:53%"></span></span><span class="tt-score">.53</span></div>
+                <div class="toy-tok"><span class="tt-word">this</span><span class="tt-bar"><span class="tt-fill" style="width:5%"></span></span><span class="tt-score">.05</span></div>
+                <div class="toy-tok top"><span class="tt-word">movie</span><span class="tt-bar"><span class="tt-fill" style="width:35%"></span></span><span class="tt-score">.35</span></div>
+              </div>
+            </div>
+            <div class="toy-card">
+              <div class="t-name">FA B</div>
+              <div class="t-role">TOP-2 = like, movie</div>
+              <div class="toy-tokens">
+                <div class="toy-tok"><span class="tt-word">I</span><span class="tt-bar"><span class="tt-fill" style="width:1%"></span></span><span class="tt-score">.01</span></div>
+                <div class="toy-tok"><span class="tt-word">really</span><span class="tt-bar"><span class="tt-fill" style="width:2%"></span></span><span class="tt-score">.02</span></div>
+                <div class="toy-tok top"><span class="tt-word">like</span><span class="tt-bar"><span class="tt-fill" style="width:67%"></span></span><span class="tt-score">.67</span></div>
+                <div class="toy-tok"><span class="tt-word">this</span><span class="tt-bar"><span class="tt-fill" style="width:2%"></span></span><span class="tt-score">.02</span></div>
+                <div class="toy-tok top"><span class="tt-word">movie</span><span class="tt-bar"><span class="tt-fill" style="width:28%"></span></span><span class="tt-score">.28</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="toy-verdict">硬指标只看集合 { like, movie }，A 与 B 得分完全相同；但 B 把更多权重压在 like 上。软指标读取完整分数，能区分这两种解释。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Why Hard Erasure Fails</div>
+          <div class="issue">
+            <div class="i-n">01</div>
+            <div><div class="i-t">等权化：抹平 token 之间的差异</div><div class="i-d">同一 rationale 内不同重要性被当成一样；top-k 之外的分数与排序被直接丢弃。</div></div>
+          </div>
+          <div class="issue">
+            <div class="i-n">02</div>
+            <div><div class="i-t">分布外输入：整词删除或保留</div><div class="i-d">得到的句子语法破碎、不自然，模型在它上面的推理方式可能改变，测量随之失真。</div></div>
+          </div>
+          <div class="issue">
+            <div class="i-n">03</div>
+            <div><div class="i-t">长度依赖：k 必须人工预设</div><div class="i-d">论文取 1%、5%、10%、20%、50% 五档；不同 k 下结论可能反转，没有最优长度（第 9 页）。</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S4 Method ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">03 / Method</span>
+        <h1 class="h-1">不删整词，只按分数随机遮挡向量元素</h1>
+      </div>
+      <p class="lead">对每个 token 的嵌入向量施加 Bernoulli 掩码：分数越高，保留（或遮挡）的元素比例越大。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Hard vs Soft · 扰动方式对比</div>
+          <div class="erasure-grid">
+            <div class="er-block">
+              <div class="eb-tag">Hard Erasure · 整词处理</div>
+              <div class="er-row">
+                <div class="er-label">token great</div>
+                <div class="er-cells"><span class="er-cell"></span><span class="er-cell"></span><span class="er-cell"></span><span class="er-cell"></span><span class="er-cell"></span><span class="er-cell"></span></div>
+                <span class="er-arrow">→</span>
+                <div class="er-cells"><span class="er-cell drop"></span><span class="er-cell drop"></span><span class="er-cell drop"></span><span class="er-cell drop"></span><span class="er-cell drop"></span><span class="er-cell drop"></span></div>
+              </div>
+              <div class="er-note">整词消失：输入离散破碎，容易落到训练分布之外。</div>
+            </div>
+            <div class="er-block">
+              <div class="eb-tag">Soft Erasure · 保留元素（Soft-NS，q = aᵢ）</div>
+              <div class="er-row">
+                <div class="er-label">aᵢ = 0.7</div>
+                <div class="er-cells"><span class="er-cell soft-keep"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-drop"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-drop"></span></div>
+                <span class="er-arrow">≈</span>
+                <div class="er-cells"><span class="er-cell soft-keep"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-drop"></span><span class="er-cell soft-drop"></span></div>
+              </div>
+              <div class="er-note">约 70% 的元素保留：词还在，信息按重要性缩放。</div>
+            </div>
+            <div class="er-block">
+              <div class="eb-tag">Soft Erasure · 遮挡元素（Soft-NC，q = 1 − aᵢ）</div>
+              <div class="er-row">
+                <div class="er-label">aᵢ = 0.7</div>
+                <div class="er-cells"><span class="er-cell soft-keep"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-drop"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-drop"></span></div>
+                <span class="er-arrow">≈</span>
+                <div class="er-cells"><span class="er-cell soft-drop"></span><span class="er-cell soft-drop"></span><span class="er-cell soft-drop"></span><span class="er-cell soft-drop"></span><span class="er-cell soft-keep"></span><span class="er-cell soft-keep"></span></div>
+              </div>
+              <div class="er-note">约 70% 的元素被遮挡：分数越高，扰动越重。</div>
+            </div>
+          </div>
+          <div class="er-note" style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);">一句话区分：硬擦除问"这个词还在不在"，软擦除问"这个词还剩多少"。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Formula · 软扰动</div>
+          <div class="card-h">逐元素 Bernoulli 掩码</div>
+          <div class="big-formula">x′ᵢ = xᵢ ⊙ eᵢ,　eᵢ ∼ Ber(q)</div>
+          <div class="card-d" style="margin-top:10px;">
+            <b>保留元素</b>：q = aᵢ（用于 Soft-NS）<br>
+            <b>遮挡元素</b>：q = 1 − aᵢ（用于 Soft-NC）
+          </div>
+          <div class="legend">
+            <div><b>xᵢ</b><span>第 i 个 token 的嵌入向量</span></div>
+            <div><b>aᵢ</b><span>该 token 的归因分数，归一化到 [0, 1]</span></div>
+            <div><b>eᵢ</b><span>与 xᵢ 同维的 0/1 掩码向量，每个元素独立采样</span></div>
+            <div><b>⊙</b><span>逐元素相乘：掩码为 0 的位置被置零</span></div>
+            <div><b>Ber(q)</b><span>Bernoulli 分布：每个元素以概率 q 取 1</span></div>
+          </div>
+        </div>
+        <div class="note-strip">
+          <div class="rule"></div>
+          <div>本质是 embedding 层的 dropout。论文还试过高斯噪声与连续注意力掩码，dropout 表现最好，且对超参不敏感。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S5 Metrics ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">04 / Metrics</span>
+        <h1 class="h-1">同一套公式，只换扰动方式</h1>
+      </div>
+      <p class="lead">保留原有归一化形式，把硬删除或保留后的输入换成软扰动后的 X′；评估使用全部 token 的分数与排序。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card metric-card">
+          <div class="mc-title"><span class="mc-name">Soft-NS · 软充分性</span><span class="mc-tag">RETAINING · q = aᵢ</span></div>
+          <div class="mc-intu">越重要的 token，保留的向量元素越多。只保留"按重要性缩放的输入"，看模型对原预测是否仍然确信。</div>
+          <div class="mc-formula">Soft-S = 1 − max(0, p(ŷ|X) − p(ŷ|X′))<br>Soft-NS = <span class="frac"><span class="num">Soft-S − S₀</span><span class="den">1 − S₀</span></span></div>
+          <div class="mc-q">扰动参数 <b>q = aᵢ</b> · 使用全部分数与完整排序</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card metric-card">
+          <div class="mc-title"><span class="mc-name">Soft-NC · 软全面性</span><span class="mc-tag">REMOVING · q = 1 − aᵢ</span></div>
+          <div class="mc-intu">越重要的 token，被遮挡的向量元素越多。看预测概率下降多少，下降越多说明分数越抓住了关键信息。</div>
+          <div class="mc-formula">Soft-C = max(0, p(ŷ|X) − p(ŷ|X′))<br>Soft-NC = <span class="frac"><span class="num">Soft-C</span><span class="den">1 − S₀</span></span></div>
+          <div class="mc-q">扰动参数 <b>q = 1 − aᵢ</b> · 使用全部分数与完整排序</div>
+        </div>
+      </div>
+    </div>
+    <div class="takeaway-row stagger">
+      <div class="tk-card"><div class="tk-h">① 用上全部归因分数</div><div class="tk-d">不再只看 top-k，分数大小与完整排序都进入计算。</div></div>
+      <div class="tk-card"><div class="tk-h">② 不需要预设长度 k</div><div class="tk-d">一次计算即可评价整个 FA，无需在 1%–50% 之间选 rationale 长度。</div></div>
+      <div class="tk-card"><div class="tk-h">③ 不制造破碎输入</div><div class="tk-d">每个 token 都保留一部分元素，输入更接近训练分布，减少 OOD 失真。</div></div>
+    </div>
+  </section>
+
+  <!-- ============ S6 Diagnosticity ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">05 / Evaluation Protocol</span>
+        <h1 class="h-1">没有标准答案，就用"真假归因"来裁判</h1>
+      </div>
+      <p class="lead">Diagnosticity（Chan et al., 2022）：同一输入下，看指标 F 是否给真实 FA 的解释 u 比随机解释 v 更高的忠实度分数。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="diag-grid">
+        <div class="card">
+          <div class="card-cap">Definition · Diagnosticity</div>
+          <div class="diag-formula">D<sub>ε</sub>(F) ≈ <span class="frac"><span class="num">1</span><span class="den">|Z<sub>ε</sub>|</span></span> Σ<sub>(u,v)∈Z<sub>ε</sub></sub> 1(u F v)</div>
+          <div class="diag-legend">
+            <div><b>F</b> 被检验的忠实度指标：NS / NC / Soft-NS / Soft-NC</div>
+            <div><b>u</b> 真实特征归因方法给出的解释（含分数与排序）</div>
+            <div><b>v</b> 同一输入上随机生成的重要性分数（随机解释）</div>
+            <div><b>1(u F v)</b> 指标 F 给 u 的忠实度分数高于 v 时记 1，否则记 0</div>
+            <div><b>Z<sub>ε</sub></b> 解释对 (u, v) 的集合；论文遍历全部数据点 × FA 组合，不抽样</div>
+            <div><b>读数</b> 0.5 相当于随机猜测；越接近 1，指标越能挑出忠实解释</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Worked Example · 一个解释对的判定</div>
+          <div class="pair-row">
+            <div class="pair-box win">
+              <div class="pb-k">u · FA 解释</div>
+              <div class="pb-v">Soft-NC = .984</div>
+              <div class="pb-s">DeepLift 给出的分数与排序</div>
+            </div>
+            <div class="pair-op">&gt;</div>
+            <div class="pair-box">
+              <div class="pb-k">v · 随机解释</div>
+              <div class="pb-v">Soft-NC = .351</div>
+              <div class="pb-s">同一输入上的随机分数</div>
+            </div>
+            <div class="pair-op">⇒</div>
+            <div class="pair-out">1</div>
+          </div>
+          <div class="card-d" style="margin-top:12px;">
+            因为 .984 &gt; .351，这个解释对给 Soft-NC 记 <b>1 分</b>。若换成硬指标 NC，同一对会得到 <b>.813 vs .853</b>，记 <b>0 分</b>——随机解释反而得分更高。
+          </div>
+          <div class="note-strip" style="margin-top:12px;">
+            <div class="rule"></div>
+            <div>直觉：好的忠实度指标应当能稳定地把"真实的归因"排在"瞎猜的归因"前面。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S7 Chart ============ -->
+  <section class="slide s-chart">
+    <div class="chart-head stagger">
+      <div>
+        <span class="kicker">06 / Results · Across FAs</span>
+        <h1 class="h-1">软指标全面领先，波动更小</h1>
+      </div>
+      <p class="lead">跨 5 种特征归因方法平均；括号内为标准差；∗ 表示相对硬指标 p &lt; .01（Wilcoxon 秩和检验）。</p>
+    </div>
+    <div class="chart-grid stagger">
+      <div class="chart-panel">
+        <div class="chart-cap">
+          <span class="chart-title">Average</span>
+          <span class="chart-subtitle">平均 diagnosticity（4 个指标）</span>
+        </div>
+        <div class="chart-area">
+          <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet">
+            <!-- gridlines -->
+            <line x1="46" y1="200" x2="384" y2="200" stroke="#cccbc8" stroke-width="1"/>
+            <line x1="46" y1="140" x2="384" y2="140" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="46" y1="80" x2="384" y2="80" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="46" y1="20" x2="384" y2="20" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <text x="40" y="204" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">0</text>
+            <text x="40" y="144" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">.2</text>
+            <text x="40" y="84" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">.4</text>
+            <text x="40" y="24" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">.6</text>
+            <!-- bars: NC .394, Soft-NC .529, NS .349, Soft-NS .462 -->
+            <rect x="60" y="81.8" width="54" height="118.2" rx="4" fill="#b0aea5"/>
+            <rect x="140" y="41.3" width="54" height="158.7" rx="4" fill="#d97757"/>
+            <rect x="220" y="95.3" width="54" height="104.7" rx="4" fill="#b0aea5"/>
+            <rect x="300" y="61.4" width="54" height="138.6" rx="4" fill="#d97757"/>
+            <text x="87" y="74" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#3d3d3a">.394</text>
+            <text x="167" y="34" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#c6613f">.529∗</text>
+            <text x="247" y="88" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#3d3d3a">.349</text>
+            <text x="327" y="54" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#c6613f">.462∗</text>
+            <text x="87" y="218" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#141413">NC</text>
+            <text x="167" y="218" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#141413">Soft-NC</text>
+            <text x="247" y="218" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#141413">NS</text>
+            <text x="327" y="218" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#141413">Soft-NS</text>
+            <text x="87" y="233" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">±.025</text>
+            <text x="167" y="233" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">±.017</text>
+            <text x="247" y="233" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">±.044</text>
+            <text x="327" y="233" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">±.017</text>
+          </svg>
+        </div>
+        <div class="chart-foot">Soft-NC 提升 +.135，Soft-NS 提升 +.113；两者标准差均降到 .017。</div>
+      </div>
+      <div class="chart-panel">
+        <div class="chart-cap">
+          <span class="chart-title">Per FA</span>
+          <span class="chart-subtitle">Soft-NC 对比 NC（5 种 FA）</span>
+        </div>
+        <div class="chart-area">
+          <svg viewBox="0 0 500 260" preserveAspectRatio="xMidYMid meet">
+            <line x1="40" y1="200" x2="486" y2="200" stroke="#cccbc8" stroke-width="1"/>
+            <line x1="40" y1="140" x2="486" y2="140" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="40" y1="80" x2="486" y2="80" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="40" y1="20" x2="486" y2="20" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <text x="34" y="204" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">0</text>
+            <text x="34" y="144" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">.2</text>
+            <text x="34" y="84" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">.4</text>
+            <text x="34" y="24" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">.6</text>
+            <!-- group 0: Attention .404 / .525 -->
+            <rect x="52" y="78.8" width="25" height="121.2" rx="3" fill="#b0aea5"/>
+            <rect x="81" y="42.5" width="25" height="157.5" rx="3" fill="#d97757"/>
+            <text x="94" y="222" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#141413">Attention</text>
+            <!-- group 1: Scaled attention .405 / .514 -->
+            <rect x="140" y="78.5" width="25" height="121.5" rx="3" fill="#b0aea5"/>
+            <rect x="169" y="45.8" width="25" height="154.2" rx="3" fill="#d97757"/>
+            <text x="182" y="222" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#141413">Scaled attn</text>
+            <!-- group 2: InputXGrad .358 / .526 -->
+            <rect x="228" y="92.6" width="25" height="107.4" rx="3" fill="#b0aea5"/>
+            <rect x="257" y="42.2" width="25" height="157.8" rx="3" fill="#d97757"/>
+            <text x="270" y="222" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#141413">InputXGrad</text>
+            <!-- group 3: IG .428 / .516 -->
+            <rect x="316" y="71.6" width="25" height="128.4" rx="3" fill="#b0aea5"/>
+            <rect x="345" y="45.2" width="25" height="154.8" rx="3" fill="#d97757"/>
+            <text x="358" y="222" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#141413">IG</text>
+            <!-- group 4: DeepLift .372 / .561 -->
+            <rect x="404" y="88.4" width="25" height="111.6" rx="3" fill="#b0aea5"/>
+            <rect x="433" y="31.7" width="25" height="168.3" rx="3" fill="#d97757"/>
+            <text x="446" y="222" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#141413">DeepLift</text>
+            <!-- legend -->
+            <rect x="52" y="238" width="10" height="10" rx="2" fill="#b0aea5"/>
+            <text x="68" y="247" font-family="sans-serif" font-size="10" fill="#3d3d3a">NC（硬擦除）</text>
+            <rect x="176" y="238" width="10" height="10" rx="2" fill="#d97757"/>
+            <text x="192" y="247" font-family="sans-serif" font-size="10" fill="#3d3d3a">Soft-NC（软擦除）</text>
+          </svg>
+        </div>
+        <div class="chart-foot">5 个 FA 上 Soft-NC 全部更高；NS → Soft-NS 同样 5/5 胜出（见论文 Table 2）。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S8 Dense Table ============ -->
+  <section class="slide s-dense-table">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">07 / Results · Across Tasks</span>
+        <h1 class="h-1">跨任务：多数设定显著提升，例外可解释</h1>
+      </div>
+      <p class="lead">行为各任务上指标的 diagnosticity；∗ 表示相对硬指标 p &lt; .01（Wilcoxon 秩和检验）。</p>
+    </div>
+    <div class="dense-table stagger">
+      <div class="dt-row dt-header">
+        <span class="dt-label">任务</span>
+        <span>NC（硬）</span>
+        <span>Soft-NC</span>
+        <span>NS（硬）</span>
+        <span>Soft-NS</span>
+      </div>
+      <div class="dt-row">
+        <span class="dt-label">SST · 情感分类</span>
+        <span>.409</span>
+        <span class="dt-soft">.431</span>
+        <span>.384</span>
+        <span class="dt-soft">.467<span class="dt-note">∗</span></span>
+      </div>
+      <div class="dt-row" style="background:var(--card-bg);">
+        <span class="dt-label">Ev.Inf · 生物医学推断</span>
+        <span>.315</span>
+        <span class="dt-soft">.628<span class="dt-note">∗</span></span>
+        <span>.344</span>
+        <span class="dt-soft">.560<span class="dt-note">∗</span></span>
+      </div>
+      <div class="dt-row">
+        <span class="dt-label">AG · 新闻主题分类</span>
+        <span>.416</span>
+        <span class="dt-soft">.649<span class="dt-note">∗</span></span>
+        <span>.385</span>
+        <span style="color:var(--cloud-dark);">.294 ↓</span>
+      </div>
+      <div class="dt-row" style="background:var(--card-bg);">
+        <span class="dt-label">M.RC · 阅读理解</span>
+        <span>.434</span>
+        <span style="color:var(--cloud-dark);">.406 ↓</span>
+        <span>.282</span>
+        <span class="dt-soft">.527<span class="dt-note">∗</span></span>
+      </div>
+      <div class="dt-row avg">
+        <span class="dt-label">平均</span>
+        <span>.394</span>
+        <span class="dt-soft">.529<span class="dt-note">∗</span></span>
+        <span>.349</span>
+        <span class="dt-soft">.462<span class="dt-note">∗</span></span>
+      </div>
+    </div>
+    <div class="takeaway-row stagger">
+      <div class="tk-card"><div class="tk-h">指标排序一致</div><div class="tk-d">Soft-NC &gt; Soft-NS（.529 vs .462），与 Chan et al. 结论一致：comprehensiveness 通常更敏感。</div></div>
+      <div class="tk-card"><div class="tk-h">例外与权衡</div><div class="tk-d">AG（训练集 102,000）上 Soft-NC 最高 .649、Soft-NS 最低 .294；M.RC 相反。任务对指标的影响大于 FA 选择。</div></div>
+      <div class="tk-card"><div class="tk-h">指标会"吵架"</div><div class="tk-d">DeepLift 按 Soft-NC 最忠实（.561），按 NC 却偏低（.372）；软指标方差更小（.017 vs .025）。</div></div>
+    </div>
+  </section>
+
+  <!-- ============ S9 Analysis ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">08 / Analysis</span>
+        <h1 class="h-1">硬指标失灵的时刻，软指标把差距拉开</h1>
+      </div>
+      <p class="lead">真实 FA（u）与随机归因（v）在同一输入上的分数对比；粗体为软指标。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Three Cases · 论文 Table 4</div>
+          <div class="case-row">
+            <div class="case-tag">CASE 1<br>Ev.Inf · DeepLift</div>
+            <div>
+              <div class="case-h">硬 NC 把随机解释排得更高</div>
+              <div class="case-d"><s>NC .813 vs Rand .853 → 判错</s>；<b>Soft-NC .984 vs .351 → 判对</b>。rationale 含大量重复词（aliskiren、from、in），硬指标被重复与停用词干扰。</div>
+            </div>
+          </div>
+          <div class="case-row">
+            <div class="case-tag">CASE 2<br>SST · InputXGrad</div>
+            <div>
+              <div class="case-h">硬 NS 同样翻车</div>
+              <div class="case-d"><s>NS .743 vs Rand .787 → 判错</s>；<b>Soft-NS .975 vs .557 → 判对</b>。只保留 top-k 时，随机集合反而覆盖了更多信息。</div>
+            </div>
+          </div>
+          <div class="case-row">
+            <div class="case-tag">CASE 3<br>AG · IG</div>
+            <div>
+              <div class="case-h">分数分布均匀时，硬指标几乎分不开</div>
+              <div class="case-d"><s>NC .186 vs .194、NS .016 vs .020</s> 几乎无差；<b>Soft-NC .997 vs .003</b>、<b>Soft-NS .962 vs .315</b> 差距明显。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Length Paradox · 长度悖论</div>
+          <div class="len-chart">
+            <svg viewBox="0 0 420 160" preserveAspectRatio="xMidYMid meet">
+              <line x1="42" y1="126" x2="404" y2="126" stroke="#cccbc8" stroke-width="1"/>
+              <line x1="42" y1="20" x2="42" y2="126" stroke="#cccbc8" stroke-width="1"/>
+              <text x="42" y="144" font-family="monospace" font-size="9" fill="#87867f">1%</text>
+              <text x="128" y="144" font-family="monospace" font-size="9" fill="#87867f">5%</text>
+              <text x="214" y="144" font-family="monospace" font-size="9" fill="#87867f">10%</text>
+              <text x="300" y="144" font-family="monospace" font-size="9" fill="#87867f">20%</text>
+              <text x="384" y="144" font-family="monospace" font-size="9" fill="#87867f">50%</text>
+              <text x="223" y="158" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#87867f">rationale 长度 k</text>
+              <!-- faithfulness rising -->
+              <polyline points="52,108 138,92 224,74 310,54 390,34" fill="none" stroke="#d97757" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- diagnosticity falling -->
+              <polyline points="52,36 138,48 224,66 310,86 390,104" fill="none" stroke="#87867f" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 4"/>
+              <text x="396" y="30" text-anchor="end" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#c6613f">硬指标忠实度 ↑</text>
+              <text x="396" y="118" text-anchor="end" font-family="sans-serif" font-size="9.5" fill="#87867f">diagnosticity ↓</text>
+            </svg>
+          </div>
+          <div class="len-note" style="margin-top:8px;">
+            <b>悖论：</b>k 越大，硬指标忠实度越高（保留更多 token ≈ 原输入），但 diagnosticity 不升反降——更长的 rationale 让随机基线也覆盖了足够信息。<b>没有最优 k</b>：按忠实度选 k = 30%，可信度反而更低。Soft 指标直接评估全部分数与排序，绕开了选 k。
+          </div>
+          <div class="len-note" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);">
+            <b>两类失效来源：</b>① rationale 中重复词与停用词被上下文混合带入；② 归因分数分布均匀时，top-k 集合本身差异极小。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S10 Closing ============ -->
+  <section class="slide s-close">
+    <div class="close-left">
+      <div class="chrome-min"><span>Closing</span><span>SoftFaith</span></div>
+      <div class="manifesto stagger">
+        <div class="meta">Take the message home</div>
+        <h2>分数用全<br>评价才稳</h2>
+        <div class="sub">把 top-k 的 0/1 判断，换成按归因分数比例的软遮挡：指标更懂解释，也不再依赖 rationale 长度。</div>
+      </div>
+      <div class="sig"><span>Faithfulness Metrics · ACL 2023</span><span>arXiv:2305.10496</span></div>
+    </div>
+    <div class="close-right">
+      <div class="chrome-min"><span>Takeaways</span><span>03 Points</span></div>
+      <div class="takeaways stagger">
+        <div class="take-item"><div class="num">01</div><div><h3>问题：硬擦除只看 top-k，还等权对待</h3><p>忽略 token 之间的重要性差异与完整排序，整词删除/保留又制造分布外输入。</p></div></div>
+        <div class="take-item"><div class="num">02</div><div><h3>方法：按 aᵢ 比例做 Bernoulli 遮挡</h3><p>Soft-NS 用 q = aᵢ 保留元素，Soft-NC 用 q = 1 − aᵢ 遮挡元素，覆盖全部 token。</p></div></div>
+        <div class="take-item"><div class="num">03</div><div><h3>结果：diagnosticity 普遍提升</h3><p>4 任务 × 5 FA 上平均 .529 vs .394（NC）、.462 vs .349（NS），且无需预设 rationale 长度。</p></div></div>
+      </div>
+      <div class="foot">→ 代码：github.com/casszhao/SoftFaith ｜ 下一步：结合原文精读公式与实验细节</div>
+    </div>
+  </section>
+
+  <div class="nav-dots" id="dots"></div>
+</div>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var canvas=document.getElementById('canvas');
+  var dotsBox=document.getElementById('dots');
+  var pageNo=document.getElementById('pageNo');
+  var cur=0,N=slides.length;
+
+  // single canvas centering + scaling
+  function fit(){
+    var s=Math.min(window.innerWidth/1280, window.innerHeight/720)*0.96;
+    canvas.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  window.addEventListener('resize',fit); fit();
+
+  // nav dots
+  slides.forEach(function(_,i){
+    var b=document.createElement('button');
+    b.setAttribute('aria-label','slide '+(i+1));
+    b.addEventListener('click',function(){go(i);});
+    dotsBox.appendChild(b);
+  });
+  var dots=[].slice.call(dotsBox.children);
+
+  function go(i){
+    if(i<0||i>=N||i===cur&&slides[i].classList.contains('active'))return;
+    slides[cur].classList.remove('active');
+    cur=i;
+    slides[cur].classList.add('active');
+    dots.forEach(function(d,k){d.classList.toggle('on',k===cur);});
+    pageNo.textContent=('0'+(cur+1)).slice(-2)+' / 0'+N;
+    var close=slides[cur].classList.contains('s-close');
+    document.querySelector('.chrome-top').style.opacity=close?0:1;
+    document.querySelector('.chrome-bottom').style.opacity=close?0:1;
+  }
+  go(0);
+  var h=parseInt((location.hash||'').replace('#',''),10);
+  if(h>=1&&h<=N)go(h-1);
+
+  // keyboard
+  window.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home'){go(0);}
+    else if(e.key==='End'){go(N-1);}
+  });
+
+  // wheel with throttle
+  var lock=false;
+  window.addEventListener('wheel',function(e){
+    if(lock)return;
+    if(Math.abs(e.deltaY)<24)return;
+    lock=true; setTimeout(function(){lock=false;},650);
+    go(e.deltaY>0?cur+1:cur-1);
+  },{passive:true});
+
+  // touch swipe
+  var tx=null;
+  window.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});
+  window.addEventListener('touchend',function(e){
+    if(tx===null)return;
+    var dx=e.changedTouches[0].clientX-tx; tx=null;
+    if(Math.abs(dx)>48)go(dx<0?cur+1:cur-1);
+  },{passive:true});
+})();
+</script>
+</body>
+</html>
