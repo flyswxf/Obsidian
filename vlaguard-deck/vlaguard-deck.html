@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VLAGuard · 物理注意力劫持 · 论文汇报</title>
+<style>
+/* ============ Anthropic Style Tokens ============ */
+:root{
+  --ink:#141413; --ink-mid:#3d3d3a;
+  --canvas-bg:#f0eee6; --card-bg:#faf9f5;
+  --manilla:#f5e3c7; --oat:#e3dacc;
+  --stone:#cccbc8; --cloud:#b0aea5; --cloud-dark:#87867f;
+  --clay:#d97757; --clay-deep:#c6613f;
+  --line:#cccbc8;
+  --serif:ui-serif,Georgia,"Songti SC","Noto Serif SC","Source Han Serif SC","Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --pad-x:72px; --pad-y:56px;
+  --radius:24px; --radius-sm:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{background:#d8d5ca;font-family:var(--serif);color:var(--ink);overflow:hidden;}
+
+/* ============ Canvas ============ */
+#canvas{
+  position:fixed;top:50%;left:50%;
+  width:1280px;height:720px;
+  transform:translate(-50%,-50%) scale(1);
+  background:var(--canvas-bg);
+  box-shadow:0 10px 60px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.10);
+  overflow:hidden;
+}
+
+/* ============ Chrome ============ */
+.chrome-top,.chrome-bottom{
+  position:absolute;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 var(--pad-x);height:40px;
+  font-family:var(--sans);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--cloud-dark);
+  pointer-events:none;transition:opacity .3s;
+}
+.chrome-top{top:14px;}
+.chrome-bottom{bottom:14px;}
+.chrome-top strong,.chrome-bottom strong{font-weight:600;color:var(--ink-mid);}
+
+/* ============ Slides ============ */
+.slide{
+  position:absolute;inset:0;
+  display:grid;
+  padding:var(--pad-y) var(--pad-x);
+  opacity:0;visibility:hidden;
+  transition:opacity .5s cubic-bezier(.2,.7,.2,1),visibility .5s;
+}
+.slide.active{opacity:1;visibility:visible;}
+.slide.active .stagger>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both;}
+.slide.active .stagger>*:nth-child(1){animation-delay:.05s}
+.slide.active .stagger>*:nth-child(2){animation-delay:.15s}
+.slide.active .stagger>*:nth-child(3){animation-delay:.25s}
+.slide.active .stagger>*:nth-child(4){animation-delay:.35s}
+.slide.active .stagger>*:nth-child(5){animation-delay:.45s}
+.slide.active .stagger>*:nth-child(6){animation-delay:.55s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ============ Type ============ */
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cloud-dark);}
+.h-1{font-family:var(--serif);font-size:42px;line-height:1.12;font-weight:600;color:var(--ink);letter-spacing:-.01em;}
+.lead{font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--ink-mid);}
+.accent{color:var(--clay-deep);}
+.mono{font-family:var(--mono);}
+.hl{background:var(--manilla);padding:0 4px;border-radius:3px;}
+
+/* ============ Shared ============ */
+.card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;}
+.free-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.free-head .h-1{font-size:38px;line-height:1.12;margin-top:10px;}
+.free-head .lead{max-width:46ch;font-size:14px;line-height:1.65;align-self:end;}
+.card-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:8px;}
+.card-h{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--ink);margin-bottom:5px;}
+.card-d{font-size:12.5px;line-height:1.6;color:var(--ink-mid);}
+.card-d b{color:var(--ink);font-weight:600;}
+.note-strip{display:flex;gap:14px;align-items:flex-start;font-size:12px;line-height:1.58;color:var(--ink-mid);background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;}
+.note-strip .rule{width:3px;align-self:stretch;background:var(--clay);border-radius:2px;flex:none;}
+.note-strip b{color:var(--ink);font-weight:600;}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25;margin:0 2px;}
+.frac .num{border-bottom:1px solid var(--ink);padding:0 3px 1px;}
+.frac .den{padding:1px 3px 0;}
+
+/* ============ S1 Cover ============ */
+.s-cover{grid-template-rows:auto 1fr auto;gap:0;}
+.cover-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);padding-bottom:20px;border-bottom:1px solid var(--line);}
+.cover-center{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:10px 0;}
+.cover-eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:14px;}
+.cover-title{font-family:var(--serif);font-size:66px;line-height:1.04;font-weight:600;color:var(--ink);letter-spacing:-.015em;max-width:1080px;}
+.cover-title .dot{color:var(--clay);}
+.cover-en{margin-top:14px;font-family:var(--sans);font-size:14.5px;line-height:1.5;color:var(--ink-mid);max-width:92ch;}
+.cover-sub{margin-top:10px;font-size:21px;font-weight:600;color:var(--ink);letter-spacing:.02em;}
+.cover-thesis{margin-top:16px;max-width:92ch;background:var(--manilla);border-left:3px solid var(--clay);border-radius:0 10px 10px 0;padding:10px 16px;font-size:13.5px;line-height:1.6;color:var(--ink);}
+.cover-thesis b{font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--clay-deep);margin-right:8px;}
+.cover-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;padding-top:18px;border-top:1px solid var(--line);}
+.cover-meta-tag{font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);}
+.cover-meta-val{font-family:var(--sans);font-size:13.5px;font-weight:600;color:var(--ink);margin-top:5px;line-height:1.45;}
+
+/* ============ Free Layouts ============ */
+.s-free-single{grid-template-rows:auto auto;gap:14px;align-content:center;}
+.free-body{display:flex;flex-direction:column;gap:14px;overflow:hidden;max-height:532px;}
+
+/* ============ S2 Pipeline ============ */
+.pipe-wrap{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px 14px;}
+.pipe-steps{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr 26px 1fr;align-items:stretch;gap:0;}
+.pipe-arrow{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:18px;color:var(--clay-deep);}
+.pipe-step{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 13px;display:flex;flex-direction:column;}
+.pipe-step .ps-n{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--clay-deep);}
+.pipe-step .ps-t{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--ink);margin-top:4px;}
+.pipe-step .ps-d{font-size:11.5px;line-height:1.5;color:var(--ink-mid);margin-top:4px;}
+.sent-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;}
+.tok{font-family:var(--sans);font-size:11px;padding:3px 8px;border-radius:6px;background:var(--card-bg);border:1px solid var(--line);color:var(--ink-mid);}
+.tok.hot{background:var(--manilla);border-color:var(--clay);color:var(--ink);font-weight:600;}
+.vtok-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px;}
+.vtok{width:15px;height:15px;border-radius:3px;background:var(--oat);border:1px solid var(--line);}
+.vtok.hot{background:var(--clay);border-color:var(--clay-deep);}
+.vtok.patch{background:var(--ink);border-color:var(--ink);}
+.q-row,.act-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;}
+.qchip{font-family:var(--mono);font-size:10px;padding:3px 6px;border-radius:5px;background:var(--manilla);border:1px solid var(--clay);color:var(--ink);font-weight:600;}
+.achip{font-family:var(--mono);font-size:10px;padding:3px 6px;border-radius:5px;background:var(--card-bg);border:1px solid var(--line);color:var(--ink-mid);}
+.formula-strip{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.f-box{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 16px;}
+.f-box .fb-name{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.f-box .fb-formula{font-family:var(--serif);font-size:15px;line-height:1.6;color:var(--ink);margin-top:5px;}
+.f-box .fb-read{font-size:11.5px;line-height:1.5;color:var(--cloud-dark);margin-top:4px;}
+.ev-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;}
+.ev-chip{font-family:var(--sans);font-size:11px;padding:4px 9px;border-radius:6px;background:var(--manilla);border:1px solid var(--clay);color:var(--ink);font-weight:600;}
+
+/* ============ S3 Threat ============ */
+.threat-grid{display:grid;grid-template-columns:0.94fr 1.06fr;gap:18px;align-items:stretch;}
+.lvl{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);}
+.lvl:last-child{border-bottom:none;}
+.lvl-n{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--clay-deep);padding-top:2px;}
+.lvl-t{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--ink);}
+.lvl-d{font-size:12px;line-height:1.55;color:var(--ink-mid);margin-top:2px;}
+.lvl.focus{background:var(--manilla);border:1px solid var(--clay);border-bottom:1px solid var(--clay);border-radius:var(--radius-sm);padding:11px 12px;margin-top:4px;}
+.lvl.focus .lvl-n{color:var(--clay-deep);}
+.lvl-tag{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--card-bg);background:var(--clay-deep);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px;}
+.attn-row{display:grid;grid-template-columns:82px repeat(4,1fr);gap:9px;align-items:end;padding:10px 0;border-bottom:1px dashed var(--line);}
+.attn-row:last-child{border-bottom:none;}
+.attn-lab{font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.35;}
+.attn-lab small{display:block;font-family:var(--mono);font-size:8.5px;color:var(--cloud-dark);font-weight:400;margin-top:2px;}
+.attn-reg{display:flex;flex-direction:column;gap:4px;}
+.attn-name{font-family:var(--sans);font-size:10.5px;color:var(--ink-mid);display:flex;align-items:center;gap:4px;}
+.attn-track{height:10px;border-radius:5px;background:var(--oat);overflow:hidden;}
+.attn-fill{height:100%;border-radius:5px;background:var(--clay);}
+.attn-reg.patch .attn-fill{background:var(--ink);}
+.attn-reg.patch .attn-name{color:var(--ink);font-weight:700;}
+.attn-val{font-family:var(--mono);font-size:9.5px;color:var(--cloud-dark);}
+.patch-sq{display:inline-block;width:8px;height:8px;background:var(--ink);border-radius:2px;}
+.attn-foot{font-family:var(--mono);font-size:9px;color:var(--cloud-dark);margin-top:6px;letter-spacing:.02em;}
+
+/* ============ S4 VASA ============ */
+.vasa-grid{display:grid;grid-template-columns:0.95fr 1.05fr;gap:18px;align-items:stretch;}
+.vs-item{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);}
+.vs-item:last-child{border-bottom:none;}
+.vs-n{width:22px;height:22px;border-radius:50%;background:var(--manilla);border:1px solid var(--clay);color:var(--clay-deep);font-family:var(--mono);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.vs-t{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.vs-d{font-size:11.5px;line-height:1.5;color:var(--ink-mid);margin-top:2px;}
+.eot-row{margin-top:8px;padding:8px 10px;background:var(--canvas-bg);border:1px solid var(--line);border-radius:8px;font-size:11px;line-height:1.55;color:var(--ink-mid);}
+.eot-row b{color:var(--ink);font-weight:600;}
+.math-line{margin-top:8px;font-family:var(--serif);font-size:13px;line-height:1.55;color:var(--ink);}
+.eq-line{background:var(--manilla);border:1px solid var(--clay);border-radius:8px;padding:9px 12px;font-family:var(--serif);font-size:14px;line-height:1.5;color:var(--ink);margin-bottom:4px;}
+.loss-item{display:grid;grid-template-columns:106px 1fr;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);}
+.loss-item:last-child{border-bottom:none;}
+.li-name{font-family:var(--sans);font-size:12px;font-weight:700;color:var(--ink);line-height:1.3;}
+.li-name small{display:block;font-family:var(--mono);font-size:9.5px;font-weight:400;color:var(--clay-deep);margin-top:3px;}
+.li-formula{font-family:var(--serif);font-size:12.5px;line-height:1.45;color:var(--ink);}
+.li-read{font-size:10.8px;line-height:1.45;color:var(--ink-mid);margin-top:2px;}
+
+/* ============ S5 APFT ============ */
+.apft-grid{display:grid;grid-template-columns:1fr 1.02fr;gap:18px;align-items:stretch;}
+.ts-wrap{display:flex;flex-direction:column;gap:9px;}
+.ts-row{display:grid;grid-template-columns:74px 74px 14px 1fr;gap:7px;align-items:center;}
+.ts-tag{font-family:var(--sans);font-size:11px;font-weight:700;color:var(--ink);line-height:1.35;}
+.ts-tag small{display:block;font-family:var(--mono);font-size:8.5px;color:var(--clay-deep);font-weight:400;margin-top:2px;letter-spacing:.04em;}
+.ts-frames{display:grid;grid-template-columns:repeat(2,30px);gap:4px;justify-content:center;}
+.frame{width:30px;height:30px;border-radius:5px;background:var(--oat);border:1px solid var(--line);position:relative;}
+.frame.patched::after{content:"";position:absolute;right:2px;bottom:2px;width:11px;height:11px;background:var(--ink);border-radius:2px;}
+.ts-arrow{text-align:center;font-family:var(--mono);font-size:13px;color:var(--clay-deep);}
+.ts-box{background:var(--canvas-bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;}
+.ts-box.hot{background:var(--manilla);border-color:var(--clay);}
+.ts-box b{display:block;font-family:var(--sans);font-size:11.5px;color:var(--ink);}
+.ts-box span{display:block;font-size:10.5px;line-height:1.45;color:var(--ink-mid);margin-top:2px;}
+.ts-loss{background:var(--canvas-bg);border:1px dashed var(--clay);border-radius:8px;padding:7px 10px;font-size:11.5px;line-height:1.5;color:var(--ink);text-align:center;}
+.ts-loss b{color:var(--clay-deep);font-weight:600;}
+
+/* ============ S6 Setup ============ */
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.setup-bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.spec-row{display:grid;grid-template-columns:82px 1fr;gap:9px;padding:6px 0;border-bottom:1px dashed var(--line);}
+.spec-row:last-child{border-bottom:none;}
+.spec-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--clay-deep);padding-top:2px;line-height:1.4;}
+.spec-v{font-size:11.8px;line-height:1.55;color:var(--ink-mid);}
+.spec-v b{color:var(--ink);font-weight:600;}
+.task-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
+.task-chip{font-family:var(--sans);font-size:10.5px;padding:3px 8px;border-radius:6px;background:var(--canvas-bg);border:1px solid var(--line);color:var(--ink);}
+.task-chip.hot{background:var(--manilla);border-color:var(--clay);font-weight:600;}
+.sb-line{font-size:11.5px;line-height:1.62;color:var(--ink-mid);}
+.sb-line b{color:var(--ink);font-weight:600;}
+
+/* ============ S7 Attack Results ============ */
+.atk-grid{display:grid;grid-template-columns:1.16fr .84fr;gap:16px;align-items:stretch;max-height:532px;overflow:hidden;}
+.chartcard{display:flex;flex-direction:column;gap:6px;min-height:0;}
+.chart-cap{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.chart-title{font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--clay-deep);}
+.chart-subtitle{font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink);}
+.chart-area{flex:1;min-height:0;}
+.chart-area svg{width:100%;height:100%;display:block;}
+.chart-foot{font-size:11px;line-height:1.5;color:var(--cloud-dark);}
+.atk-side{display:flex;flex-direction:column;gap:14px;min-height:0;}
+.atk-side>.card{flex:1;min-height:0;overflow:hidden;}
+.rank-row{display:grid;grid-template-columns:98px 1fr;gap:9px;align-items:center;padding:5px 0;}
+.rank-name{font-family:var(--sans);font-size:10.8px;font-weight:700;color:var(--ink);line-height:1.25;}
+.rank-name small{display:block;font-family:var(--mono);font-size:8.5px;color:var(--cloud-dark);font-weight:400;margin-top:2px;}
+.rank-bar{height:8px;border-radius:4px;background:var(--oat);overflow:hidden;}
+.rank-fill{height:100%;border-radius:4px;background:var(--clay);}
+.rank-fill.mid{background:#d9a184;}
+.rank-fill.low{background:var(--cloud-dark);}
+.thr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px;}
+.thr{background:var(--canvas-bg);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center;}
+.thr b{display:block;font-family:var(--serif);font-size:22px;font-weight:600;color:var(--clay-deep);line-height:1.1;}
+.thr span{display:block;font-family:var(--sans);font-size:10px;color:var(--ink-mid);margin-top:3px;line-height:1.35;}
+.thr small{display:block;font-family:var(--mono);font-size:8.5px;color:var(--cloud-dark);margin-top:2px;}
+
+/* ============ S8 Defense Results ============ */
+.def-grid{display:grid;grid-template-columns:1.06fr .94fr;gap:16px;align-items:stretch;}
+.matrix{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.mx-row{display:grid;grid-template-columns:88px repeat(6,1fr);align-items:center;font-size:12px;text-align:center;padding:8px 8px;border-bottom:1px solid var(--line);font-family:var(--sans);color:var(--ink-mid);}
+.mx-row:last-child{border-bottom:none;}
+.mx-row>*:last-child{background:rgba(217,119,87,.10);}
+.mx-head{font-size:10.5px;font-weight:600;letter-spacing:.02em;background:var(--oat);color:var(--ink-mid);}
+.mx-head>*:last-child{background:var(--oat);}
+.mx-label{text-align:left;font-size:11.5px;font-weight:700;color:var(--ink);}
+.mx-row.best{background:var(--manilla);font-weight:700;color:var(--ink);}
+.mx-row.best .mx-label{color:var(--clay-deep);}
+.mx-hot{color:var(--clay-deep);font-weight:700;}
+.mx-bad{color:var(--cloud-dark);}
+.hbar-list{display:flex;flex-direction:column;gap:7px;}
+.hbar-row{display:grid;grid-template-columns:94px 1fr 40px;gap:8px;align-items:center;}
+.hb-name{font-family:var(--sans);font-size:11px;font-weight:600;color:var(--ink);}
+.hb-track{height:10px;background:var(--oat);border-radius:5px;overflow:hidden;}
+.hb-fill{height:100%;background:var(--cloud-dark);border-radius:5px;}
+.hb-fill.full{background:var(--clay);}
+.hb-fill.worst{background:var(--ink);}
+.hb-val{font-family:var(--mono);font-size:10.5px;text-align:right;color:var(--ink);}
+.recenter{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.rc-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;}
+.rc-card.good{background:var(--manilla);border-color:var(--clay);}
+.rc-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--clay-deep);}
+.rc-h{font-family:var(--sans);font-size:12px;font-weight:700;color:var(--ink);margin-top:3px;}
+.rc-d{font-size:10.8px;line-height:1.5;color:var(--ink-mid);margin-top:2px;}
+
+/* ============ S9 Real Robot ============ */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.kpi{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 14px;display:flex;flex-direction:column;gap:1px;}
+.kpi.win{background:var(--manilla);border-color:var(--clay);}
+.kpi-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--cloud-dark);}
+.kpi-v{font-family:var(--serif);font-size:29px;font-weight:600;line-height:1.12;color:var(--ink);}
+.kpi.win .kpi-v{color:var(--clay-deep);}
+.kpi-d{font-family:var(--sans);font-size:10px;color:var(--ink-mid);}
+.real-grid{display:grid;grid-template-columns:1.18fr .82fr;gap:16px;align-items:stretch;}
+.rt-row{display:grid;grid-template-columns:1.28fr repeat(4,1fr) .74fr;padding:8px 10px;border-bottom:1px solid var(--line);font-size:12px;text-align:center;align-items:center;font-family:var(--sans);color:var(--ink-mid);}
+.rt-row:last-child{border-bottom:none;}
+.rt-head{font-size:10.5px;font-weight:600;letter-spacing:.02em;background:var(--oat);color:var(--ink-mid);}
+.rt-label{text-align:left;font-size:11.5px;font-weight:700;color:var(--ink);}
+.rt-row .rt-apft{background:rgba(217,119,87,.10);font-weight:700;color:var(--ink);}
+.rt-row.avg{border-top:1px solid var(--ink-mid);background:var(--card-bg);font-weight:700;color:var(--ink);border-radius:0 0 12px 12px;}
+.rt-delta{color:var(--clay-deep);font-weight:700;}
+.obs-list{display:flex;flex-direction:column;gap:0;}
+.obs{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);}
+.obs:last-child{border-bottom:none;}
+.obs-n{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--clay-deep);padding-top:2px;}
+.obs-t{font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ink);}
+.obs-d{font-size:10.8px;line-height:1.5;color:var(--ink-mid);margin-top:2px;}
+
+/* ============ S10 Closing ============ */
+.s-close{grid-template-columns:1fr 1fr;padding:0;}
+.close-left{background:var(--ink);color:var(--card-bg);padding:28px 46px 28px 77px;display:flex;flex-direction:column;justify-content:space-between;}
+.close-right{background:var(--canvas-bg);padding:28px 77px 28px 46px;display:flex;flex-direction:column;justify-content:space-between;}
+.chrome-min{display:flex;justify-content:space-between;font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud);}
+.close-right .chrome-min{color:var(--cloud-dark);}
+.manifesto h2{font-family:var(--serif);font-size:70px;font-weight:600;line-height:1.06;color:var(--card-bg);letter-spacing:.01em;}
+.manifesto .meta{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);margin-bottom:18px;}
+.manifesto .sub{font-size:14.5px;margin-top:16px;color:var(--cloud);line-height:1.65;}
+.sig{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--cloud);margin-bottom:24px;}
+.takeaways{display:flex;flex-direction:column;justify-content:center;flex:1;}
+.take-item{display:grid;grid-template-columns:auto 1fr;gap:20px;padding:15px 0;border-bottom:1px solid var(--line);}
+.take-item:last-child{border-bottom:none;}
+.take-item .num{font-family:var(--serif);font-size:40px;font-weight:400;color:var(--cloud-dark);line-height:1;}
+.take-item h3{font-family:var(--sans);font-size:17px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.take-item p{font-size:12.5px;color:var(--ink-mid);line-height:1.6;}
+.foot{font-family:var(--sans);font-size:12px;color:var(--ink);border-top:1px solid var(--line);padding-top:14px;margin-bottom:24px;line-height:1.5;}
+
+/* ============ Nav Dots ============ */
+.nav-dots{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:60;}
+.nav-dots button{width:8px;height:8px;border-radius:50%;border:none;background:var(--stone);cursor:pointer;padding:0;transition:background .3s,transform .3s;}
+.nav-dots button.on{background:var(--clay);transform:scale(1.25);}
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <div class="chrome-top">
+    <span><strong>VLAGuard</strong> · Physical Attention Hijacking</span>
+    <span>arXiv 2026 · 论文汇报</span>
+  </div>
+  <div class="chrome-bottom">
+    <span>VASA 红队攻击 · APFT 蓝队防御</span>
+    <span id="pageNo">01 / 10</span>
+  </div>
+
+  <!-- ============ S1 Cover ============ -->
+  <section class="slide s-cover active">
+    <div class="cover-top">
+      <span>Paper Briefing · 论文汇报</span>
+      <span>arXiv:2608.01028 · 2026</span>
+    </div>
+    <div class="cover-center stagger">
+      <div class="cover-eyebrow">Vision-Language-Action Security · Physical Patch</div>
+      <h1 class="cover-title">一个贴片，如何劫持 VLA 注意力<span class="dot">.</span></h1>
+      <p class="cover-en">VLAGuard: A Framework for Evaluating and Mitigating Physical Attention Hijacking in Vision-Language-Action Robots within Wireless Sensor Networks</p>
+      <p class="cover-sub">机制级红队攻击 VASA × 零推理开销防御 APFT</p>
+      <div class="cover-thesis"><b>核心论点</b>物理贴片之所以致命，不是让机器人认错物体，而是抢走动作 token 对夹爪、目标与可抓取区域的空间注意力；把注意力护住，动作就能恢复。</div>
+    </div>
+    <div class="cover-bottom">
+      <div><div class="cover-meta-tag">Venue</div><div class="cover-meta-val">arXiv 2026 · 期刊论文</div></div>
+      <div><div class="cover-meta-tag">Authors</div><div class="cover-meta-val">Dongfu Yin · Jinquan Zhang</div></div>
+      <div><div class="cover-meta-tag">Affiliation</div><div class="cover-meta-val">广东省人工智能与数字经济实验室（深圳）· 深圳大学</div></div>
+      <div><div class="cover-meta-tag">Keywords</div><div class="cover-meta-val">VLA · 物理贴片 · 交叉注意力 · WSN</div></div>
+    </div>
+  </section>
+
+  <!-- ============ S2 Background ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">01 / Background</span>
+        <h1 class="h-1">先看懂：VLA 的动作是怎么“看”出来的</h1>
+      </div>
+      <p class="lead">视觉-语言-动作模型（VLA）把相机观测 x<sub>t</sub> 与语言指令 L 直接映射为动作 a<sub>t</sub> = π(x<sub>t</sub>, L)；关键桥梁是动作查询对视觉 token 的交叉注意力。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="pipe-wrap">
+        <div class="pipe-steps">
+          <div class="pipe-step">
+            <div class="ps-n">STEP 01 · INPUT</div>
+            <div class="ps-t">观测 + 语言指令</div>
+            <div class="ps-d">相机帧 x<sub>t</sub> ∈ ℝ<sup>H×W×3</sup> 与任务指令 L 一起送入策略</div>
+            <div class="sent-row"><span class="tok">Pick</span><span class="tok">up</span><span class="tok hot">the cup</span><span class="tok">.</span></div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <div class="ps-n">STEP 02 · ENCODE</div>
+            <div class="ps-t">视觉编码器</div>
+            <div class="ps-d">图像切成 patch 级视觉 token，产生键 K<sub>v</sub> 与值 V<sub>v</sub></div>
+            <div class="vtok-row">
+              <span class="vtok"></span><span class="vtok"></span><span class="vtok hot"></span><span class="vtok"></span>
+              <span class="vtok"></span><span class="vtok hot"></span><span class="vtok hot"></span><span class="vtok"></span>
+              <span class="vtok"></span><span class="vtok"></span><span class="vtok"></span><span class="vtok hot"></span>
+            </div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <div class="ps-n">STEP 03 · ATTEND</div>
+            <div class="ps-t">动作查询 Q<sub>act</sub> 取证</div>
+            <div class="ps-d">少量潜动作 token 通过交叉注意力，从视觉 token 中取任务证据</div>
+            <div class="q-row"><span class="qchip">q₁</span><span class="qchip">q₂</span><span class="qchip">q₃</span><span class="qchip">q₄</span></div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <div class="ps-n">STEP 04 · ACT</div>
+            <div class="ps-t">动作头输出</div>
+            <div class="ps-d">按架构输出离散动作、连续末端运动或夹爪指令</div>
+            <div class="act-row"><span class="achip">Δx</span><span class="achip">Δy</span><span class="achip">Δz</span><span class="achip">gripper</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="formula-strip">
+        <div class="f-box">
+          <div class="fb-name">Cross-Attention · 论文 Eq. (2)</div>
+          <div class="fb-formula">Attention(Q<sub>act</sub>, K<sub>v</sub>, V<sub>v</sub>) = Softmax<span style="font-size:18px;">(</span> <span class="frac"><span class="num">Q<sub>act</sub> K<sub>v</sub><sup>⊤</sup></span><span class="den">√d<sub>k</sub></span></span> <span style="font-size:18px;">)</span> V<sub>v</sub></div>
+          <div class="fb-read">A<sub>q,k</sub> 表示动作查询 q 对视觉位置 k 的关注程度；每一行注意力权重求和为 1，是零和分配。</div>
+        </div>
+        <div class="f-box">
+          <div class="fb-name">为什么脆弱：动作依赖稀疏的空间证据</div>
+          <div class="fb-formula" style="font-size:13px;line-height:1.55;">稳定操作依赖的视觉证据高度集中：</div>
+          <div class="ev-row">
+            <span class="ev-chip">夹爪位姿</span>
+            <span class="ev-chip">目标物体位姿</span>
+            <span class="ev-chip">局部可抓取区域 affordance</span>
+          </div>
+          <div class="fb-read">证据稀疏，意味着注意力一旦被抢走，策略立刻失去精确几何坐标。</div>
+        </div>
+      </div>
+      <div class="note-strip">
+        <div class="rule"></div>
+        <div><b>符号约定：</b>x<sub>t</sub> 为第 t 步 RGB 观测，L 为语言指令，Q<sub>act</sub> 为潜动作查询矩阵，K<sub>v</sub>/V<sub>v</sub> 为视觉键/值，d<sub>k</sub> 为键维度，A<sub>q,k</sub> 为动作 query 到视觉 token 的交叉注意力权重。后文“policy-critical attention”专指这类直接决定动作输出的动作-视觉注意力。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S3 Threat ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">02 / Threat Model</span>
+        <h1 class="h-1">三级脆弱性：为什么“注意力劫持”最致命</h1>
+      </div>
+      <p class="lead">按扰动破坏感知-动作环的位置，论文把物理脆弱性分为三层；VLAGuard 聚焦第三层——机制级破坏：局域贴片成为注意力吸引子。</p>
+    </div>
+    <div class="threat-grid stagger">
+      <div class="card">
+        <div class="card-cap">Taxonomy · 论文 Section 3.1</div>
+        <div class="lvl">
+          <div class="lvl-n">L1</div>
+          <div>
+            <div class="lvl-t">感知级 Perception-level</div>
+            <div class="lvl-d">扰动原始视觉通路，削弱编码器的特征提取能力，如经典对抗扰动 / 物理补丁。</div>
+          </div>
+        </div>
+        <div class="lvl">
+          <div class="lvl-n">L2</div>
+          <div>
+            <div class="lvl-t">对齐级 Alignment-level</div>
+            <div class="lvl-d">削弱视觉观测与语言指令的语义绑定，如全局表示差异、图文失配类攻击（EDPA 等）。</div>
+          </div>
+        </div>
+        <div class="lvl focus">
+          <div class="lvl-n">L3</div>
+          <div>
+            <div class="lvl-t">机制级 Mechanism-level <span class="lvl-tag">本文</span></div>
+            <div class="lvl-d"><b>注意力劫持：</b>破坏潜动作 token 查询任务相关视觉证据的交叉注意力接口，直接让动作“看错地方”。</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-cap">Attention Hijacking · 同一帧画面的注意力去向（示意）</div>
+        <div class="attn-row">
+          <div class="attn-lab">Clean 观测<small>无贴片</small></div>
+          <div class="attn-reg">
+            <div class="attn-name">夹爪</div>
+            <div class="attn-track"><div class="attn-fill" style="width:40%"></div></div>
+            <div class="attn-val">40%</div>
+          </div>
+          <div class="attn-reg">
+            <div class="attn-name">目标杯</div>
+            <div class="attn-track"><div class="attn-fill" style="width:35%"></div></div>
+            <div class="attn-val">35%</div>
+          </div>
+          <div class="attn-reg">
+            <div class="attn-name">背景</div>
+            <div class="attn-track"><div class="attn-fill" style="width:23%"></div></div>
+            <div class="attn-val">23%</div>
+          </div>
+          <div class="attn-reg patch">
+            <div class="attn-name"><span class="patch-sq"></span>贴片</div>
+            <div class="attn-track"><div class="attn-fill" style="width:2%"></div></div>
+            <div class="attn-val">2%</div>
+          </div>
+        </div>
+        <div class="attn-row">
+          <div class="attn-lab">贴着 VASA 贴片<small>注意力被吸引</small></div>
+          <div class="attn-reg">
+            <div class="attn-name">夹爪</div>
+            <div class="attn-track"><div class="attn-fill" style="width:5%"></div></div>
+            <div class="attn-val">5%</div>
+          </div>
+          <div class="attn-reg">
+            <div class="attn-name">目标杯</div>
+            <div class="attn-track"><div class="attn-fill" style="width:5%"></div></div>
+            <div class="attn-val">5%</div>
+          </div>
+          <div class="attn-reg">
+            <div class="attn-name">背景</div>
+            <div class="attn-track"><div class="attn-fill" style="width:5%"></div></div>
+            <div class="attn-val">5%</div>
+          </div>
+          <div class="attn-reg patch">
+            <div class="attn-name"><span class="patch-sq"></span>贴片</div>
+            <div class="attn-track"><div class="attn-fill" style="width:85%"></div></div>
+            <div class="attn-val">85%</div>
+          </div>
+        </div>
+        <div class="attn-foot">示意：数值仅用于说明注意力再分配，非论文实测；因每行归一化，贴片多拿的注意力必然从任务区域扣除。</div>
+      </div>
+    </div>
+    <div class="note-strip">
+      <div class="rule"></div>
+      <div><b>定义 · policy-critical action-to-vision attention hijacking：</b>一个局域、可打印的物理贴片 δ 成为交叉注意力的主导吸引子，把动作查询的注意力从夹爪、目标物体与可抓取区域拉向贴片本身。后果：策略失去稳定控制所需的空间与几何证据，在闭环中误差逐步累积，长时任务崩溃——而且不需要大面积遮挡（后文：约 5% 视野即可 100% 失败）。</div>
+    </div>
+  </section>
+
+  <!-- ============ S4 VASA ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">03 / Red-Team · VASA</span>
+        <h1 class="h-1">VASA：把可打印贴片优化成“注意力吸铁石”</h1>
+      </div>
+      <p class="lead">Visuomotor Attention-guided Semantic Attack 不满足于让模型认错物体：它让动作 token 主动看向贴片，同时打散特征、破坏图文对齐，并保持贴片平滑可打印。</p>
+    </div>
+    <div class="vasa-grid stagger">
+      <div class="card">
+        <div class="card-cap">Pipeline · 贴片如何被优化</div>
+        <div class="vs-item">
+          <div class="vs-n">1</div>
+          <div><div class="vs-t">取干净观测 x<sub>t</sub> 与指令 L</div><div class="vs-d">送入目标 VLA 策略 π，获得动作与交叉注意力。</div></div>
+        </div>
+        <div class="vs-item">
+          <div class="vs-n">2</div>
+          <div><div class="vs-t">叠加局域贴片</div><div class="vs-d">x′<sub>t</sub> = (1 − m) ⊙ x<sub>t</sub> + m ⊙ δ，m 为二值贴片掩码，δ 为可学习 RGB 贴片。</div></div>
+        </div>
+        <div class="vs-item">
+          <div class="vs-n">3</div>
+          <div><div class="vs-t">EOT 采样物理变换</div><div class="vs-d">对贴片施加随机旋转、平移、缩放、光照与传感噪声，模拟打印后真实拍到的样子。</div></div>
+        </div>
+        <div class="vs-item">
+          <div class="vs-n">4</div>
+          <div><div class="vs-t">计算复合攻击损失</div><div class="vs-d">注意力吸引力 + 特征离散 + 图文失配 + 平滑正则，联合优化。</div></div>
+        </div>
+        <div class="vs-item">
+          <div class="vs-n">5</div>
+          <div><div class="vs-t">反向传播更新 δ</div><div class="vs-d">在可打印颜色约束 C 下得到最优贴片 δ*；跨视角仍有效。</div></div>
+        </div>
+        <div class="eot-row"><b>EOT 变换：</b>平面内旋转 ±30° · 平移（≤ 图像范围 10%）· 缩放 0.85–1.15 · 光照变化 · 轻微相机噪声</div>
+        <div class="math-line">x′<sub>t</sub> = (1 − m) ⊙ x<sub>t</sub> + m ⊙ δ　　δ* = argmin<sub>δ∈C</sub> 𝔼<sub>ξ∼T</sub>[ L<sub>VASA</sub>(π(ξ(x′<sub>t</sub>), L)) ]</div>
+      </div>
+      <div class="card">
+        <div class="card-cap">Objective · 论文 Eq. (5)–(9)</div>
+        <div class="eq-line">L<sub>VASA</sub> = λ<sub>attn</sub> L<sub>attn</sub> − λ<sub>disp</sub> L<sub>disp</sub> − λ<sub>misalign</sub> L<sub>misalign</sub> + λ<sub>tv</sub> L<sub>tv</sub></div>
+        <div class="loss-item">
+          <div class="li-name">注意力引导<small>λ_attn = 0.8</small></div>
+          <div>
+            <div class="li-formula">L<sub>attn</sub> = − <span class="frac"><span class="num">1</span><span class="den">|Q<sub>act</sub>|·|K<sub>patch</sub>|</span></span> Σ<sub>q</sub> Σ<sub>k∈patch</sub> Ā<sub>q,k</sub></div>
+            <div class="li-read">最小化它 = 最大化动作查询对贴片 token 的平均注意力 Ā<sub>q,k</sub>（跨选定头与后层聚合），主导项。</div>
+          </div>
+        </div>
+        <div class="loss-item">
+          <div class="li-name">特征离散<small>λ_disp = 0.2</small></div>
+          <div>
+            <div class="li-formula">L<sub>disp</sub> = −log <span class="frac"><span class="num">exp(sim(z<sub>adv</sub>, z<sub>clean</sub>)/τ<sub>nce</sub>)</span><span class="den">Σ<sub>j=1..B</sub> exp(sim(z<sub>adv</sub>, z<sub>clean</sub><sup>(j)</sup>)/τ<sub>nce</sub>)</span></span></div>
+            <div class="li-read">式 (5) 中前带负号 → 优化时最大化它：拉低对抗图与干净图表征的余弦相似度，打散语义特征。</div>
+          </div>
+        </div>
+        <div class="loss-item">
+          <div class="li-name">图文失配<small>λ_misalign = 0.5</small></div>
+          <div>
+            <div class="li-formula">L<sub>misalign</sub> = <span class="frac"><span class="num">1</span><span class="den">B</span></span> Σ<sub>i</sub> | sim(z<sub>adv</sub><sup>(i)</sup>, z<sub>text</sub><sup>(i)</sup>) − sim(z<sub>clean</sub><sup>(i)</sup>, z<sub>text</sub><sup>(i)</sup>) |</div>
+            <div class="li-read">最大化图文匹配的偏离程度：让对抗图的图像-指令语义对齐偏离干净对齐方向。</div>
+          </div>
+        </div>
+        <div class="loss-item">
+          <div class="li-name">全变分正则<small>λ_tv · 平滑可打印</small></div>
+          <div>
+            <div class="li-formula">L<sub>tv</sub> = Σ<sub>u,v</sub> ‖δ<sub>u+1,v</sub> − δ<sub>u,v</sub>‖<sub>1</sub> + ‖δ<sub>u,v+1</sub> − δ<sub>u,v</sub>‖<sub>1</sub></div>
+            <div class="li-read">鼓励局部平滑的图案，提升打印后对模糊、视角变化与相机噪声的鲁棒性。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S5 APFT ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">04 / Blue-Team · APFT</span>
+        <h1 class="h-1">APFT：冻结教师，只训练视觉编码器</h1>
+      </div>
+      <p class="lead">让动作注意力回到该看的地方：教师看干净轨迹窗口，学生看同一窗口的污染版本；只更新学生视觉编码器，推理路径与原模型完全相同，零额外开销。</p>
+    </div>
+    <div class="apft-grid stagger">
+      <div class="card">
+        <div class="card-cap">Teacher–Student · APFT = Attention-Protective Fine-Tuning</div>
+        <div class="ts-wrap">
+          <div class="ts-row">
+            <div class="ts-tag">Teacher<small>冻结 FROZEN</small></div>
+            <div class="ts-frames"><span class="frame"></span><span class="frame"></span><span class="frame"></span><span class="frame"></span></div>
+            <div class="ts-arrow">→</div>
+            <div class="ts-box">
+              <b>完整预训练 VLA（不更新）</b>
+              <span>输入干净窗口 {x<sub>t</sub>}<sup>K</sup><sub>t=1</sub>，输出干净特征 z<sup>T</sup>、干净动作-视觉注意力 P<sup>T</sup> 与局部结构 G<sup>T</sup></span>
+            </div>
+          </div>
+          <div class="ts-row">
+            <div class="ts-tag">Student<small>更新 TRAINABLE</small></div>
+            <div class="ts-frames"><span class="frame patched"></span><span class="frame patched"></span><span class="frame patched"></span><span class="frame patched"></span></div>
+            <div class="ts-arrow">→</div>
+            <div class="ts-box hot">
+              <b>仅更新学生视觉编码器</b>
+              <span>输入 VASA 贴片污染窗口 {x′<sub>t</sub>}，输出对抗特征 z<sup>S</sup>、对抗注意力 P<sup>S</sup> 与相关矩阵 G<sup>S</sup></span>
+            </div>
+          </div>
+          <div class="ts-loss"><b>四项对齐损失：</b>L<sub>feat</sub> + L<sub>pcad</sub> + L<sub>geo</sub> + L<sub>tac</sub> → 把学生被贴片带偏的特征与注意力拉回教师</div>
+          <div class="note-strip">
+            <div class="rule"></div>
+            <div><b>零推理开销：</b>所有保护只在训练期施加；部署时只有“学生视觉编码器 + 冻结主干”，没有额外检测器、掩码或去噪分支，不增加每步延迟。轨迹窗口长度 K = 4。</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-cap">Objective · 论文 Eq. (11)–(15)</div>
+        <div class="eq-line">L<sub>APFT</sub> = 0.5 L<sub>feat</sub> + 1.0 L<sub>pcad</sub> + 0.3 L<sub>geo</sub> + 0.3 L<sub>tac</sub></div>
+        <div class="loss-item">
+          <div class="li-name">特征锚定<small>λ_feat = 0.5</small></div>
+          <div>
+            <div class="li-formula">L<sub>feat</sub> = 1 − <span class="frac"><span class="num">1</span><span class="den">N</span></span> Σ<sub>i=1..N</sub> <span class="frac"><span class="num">z<sub>S</sub><sup>(i)</sup> · z<sub>T</sub><sup>(i)</sup></span><span class="den">‖z<sub>S</sub><sup>(i)</sup>‖ ‖z<sub>T</sub><sup>(i)</sup>‖</span></span></div>
+            <div class="li-read">让学生的 patch 级语义特征与教师余弦对齐，防止鲁棒微调造成灾难性遗忘。</div>
+          </div>
+        </div>
+        <div class="loss-item">
+          <div class="li-name">动作注意力蒸馏<small>λ_pcad = 1.0 · 核心</small></div>
+          <div>
+            <div class="li-formula">L<sub>pcad</sub> = <span class="frac"><span class="num">1</span><span class="den">K·H·|Q<sub>act</sub>|</span></span> Σ<sub>t,h,q</sub> D<sub>JS</sub>( P<sup>T</sup><sub>t,h,q</sub> ‖ P<sup>S</sup><sub>t,h,q</sub> )</div>
+            <div class="li-read">只对齐动作查询 Q<sub>act</sub> 的注意力分布（而非全部注意力），直接恢复“每一步该看哪里”的干净归属。</div>
+          </div>
+        </div>
+        <div class="loss-item">
+          <div class="li-name">几何一致性<small>λ_geo = 0.3 · 语言引导</small></div>
+          <div>
+            <div class="li-formula">L<sub>geo</sub> = <span class="frac"><span class="num">1</span><span class="den">K</span></span> Σ<sub>t</sub> <span class="frac"><span class="num">Σ<sub>i,j</sub> M<sub>t,ij</sub> ( G<sup>S</sup><sub>t,ij</sub> − G<sup>T</sup><sub>t,ij</sub> )<sup>2</sup></span><span class="den">Σ<sub>i,j</sub> M<sub>t,ij</sub> + ε</span></span></div>
+            <div class="li-read">用教师 text→vision 注意力生成相关性掩码 M；只约束语义相关区域的成对特征相关矩阵 G，保留局部结构、容忍无关区域发散。</div>
+          </div>
+        </div>
+        <div class="loss-item">
+          <div class="li-name">时间注意力一致性<small>λ_tac = 0.3 · TAC</small></div>
+          <div>
+            <div class="li-formula">L<sub>tac</sub> = <span class="frac"><span class="num">1</span><span class="den">(K−1)·H·|Q<sub>act</sub>|</span></span> Σ<sub>t=2..K</sub> Σ<sub>h,q</sub> ‖ ω<sub>t</sub> ⊙ ( ΔP<sup>S</sup><sub>t,h,q</sub> − ΔP<sup>T</sup><sub>t,h,q</sub> ) ‖<sup>2</sup><sub>2</sub></div>
+            <div class="li-read">ΔP<sub>t</sub> = P<sub>t</sub> − P<sub>t−1</sub>，ω<sub>t</sub> 为教师引导的 token 权重；约束注意力随时间“怎么移动”，抑制贴片固着（attention stickiness）。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S6 Setup ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">05 / Experimental Setup</span>
+        <h1 class="h-1">怎么验证：仿真看失败率，真机看成功率</h1>
+      </div>
+      <p class="lead">统一记号：Clean 表示无攻击，Original 表示未防御的预训练策略；仿真报告失败率 FR（越低越好），真机报告成功率 SR（越高越好）。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="setup-grid">
+        <div class="card">
+          <div class="card-cap">Simulation · LIBERO Benchmark</div>
+          <div class="spec-row">
+            <div class="spec-k">Suites</div>
+            <div class="spec-v"><b>Spatial</b> 空间关系 · <b>Object</b> 未见物体 · <b>Goal</b> 语言目标 · <b>Long</b> 长时任务，覆盖四类泛化挑战</div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-k">Base Models</div>
+            <div class="spec-v"><b>OpenVLA</b>（自回归）· <b>OpenVLA-OFT</b>（官方微调变体）· <b>π<sub>0</sub></b>（flow-matching），覆盖架构内与跨架构</div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-k">Protocol</div>
+            <div class="spec-v">每任务 <b>50</b> 个独立 rollout，重复 <b>3</b> 次独立运行，报告 mean ± SE</div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-k">Metric</div>
+            <div class="spec-v"><b>FR ↓ = 失败回合占比</b>；LIBERO 在受控扰动下天然按任务失败统计</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Real Robot · PiPER 桌面操作平台</div>
+          <div class="spec-row">
+            <div class="spec-k">Platform</div>
+            <div class="spec-v">PiPER 机械臂 + 平行夹爪 + <b>固定底座相机</b> + <b>腕部相机</b>；两路视觉构成一个局域多节点传感网络</div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-k">Tasks</div>
+            <div class="spec-v">
+              <div class="task-chips"><span class="task-chip">Pick &amp; Place</span><span class="task-chip">Open Drawer</span><span class="task-chip">Sort Cube</span><span class="task-chip">Pour Liquid</span><span class="task-chip">Stack Cube</span></div>
+            </div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-k">Scale</div>
+            <div class="spec-v"><b>5 任务 × 4 条件 × 100 次 = 2,000 次</b>独立试验；随机化目标位姿、干扰物、视角、物距与评估顺序</div>
+          </div>
+          <div class="spec-row">
+            <div class="spec-k">Metric</div>
+            <div class="spec-v"><b>SR ↑ = 无人工干预完成预定任务目标</b>；光照含正常与暗光（−30% lux）</div>
+          </div>
+        </div>
+      </div>
+      <div class="setup-bottom">
+        <div class="card">
+          <div class="card-cap">Baselines · 攻击与防御对照</div>
+          <div class="sb-line"><b>攻击：</b>Clean · Random Patch（未优化）· UADA · UPA（动作偏差类）· EDPA（全局表示差异）· <span class="accent">VASA（本文）</span><br><b>防御：</b>Original · EDPA-AF（用 EDPA 式对抗样本做对抗微调）· <span class="accent">APFT（本文）</span><br>注：EDPA 是攻击基线，EDPA-AF 是对应的对抗微调防御。</div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Worst-Case &amp; Optimization</div>
+          <div class="sb-line"><b>自适应攻击：</b>针对 APFT 的 VASA 贴片可对调优后的视觉编码器直接取梯度并重新优化。<br><b>贴片尺寸：</b>5×5 / 8×8 / 15×15 / 20×20 cm；仿真另测视野占比 0–8%。<br><b>训练：</b>AdamW，lr = 2×10⁻⁵，weight decay = 0.01，K = 4；A100 训练 / RTX 4090 真机推理。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S7 Attack Results ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">06 / Results I · Attack</span>
+        <h1 class="h-1">一个贴片就够：VASA 把失败率推到 100%</h1>
+      </div>
+      <p class="lead">OpenVLA 平均失败率从干净 23.2% 升到 VASA 的 100.0%；三种架构上 VASA 均最强，且机制消融显示“只打注意力”最有效。</p>
+    </div>
+    <div class="atk-grid stagger">
+      <div class="card chartcard">
+        <div class="chart-cap">
+          <span class="chart-title">Table 2 · Average FR (%) ↓</span>
+          <span class="chart-subtitle">三种 VLA 架构在四种物理贴片条件下的平均失败率</span>
+        </div>
+        <div class="chart-area">
+          <svg viewBox="0 0 520 330" preserveAspectRatio="xMidYMid meet">
+            <!-- gridlines -->
+            <line x1="44" y1="270" x2="508" y2="270" stroke="#cccbc8" stroke-width="1"/>
+            <line x1="44" y1="207.5" x2="508" y2="207.5" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="44" y1="145" x2="508" y2="145" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="44" y1="82.5" x2="508" y2="82.5" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="44" y1="20" x2="508" y2="20" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <text x="38" y="274" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">0</text>
+            <text x="38" y="211.5" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">25</text>
+            <text x="38" y="149" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">50</text>
+            <text x="38" y="86.5" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">75</text>
+            <text x="38" y="24" text-anchor="end" font-family="monospace" font-size="10" fill="#87867f">100</text>
+            <!-- OpenVLA: 23.2, 49.5, 100, 100 -->
+            <rect x="59" y="212" width="26" height="58" rx="3" fill="#b0aea5"/>
+            <rect x="91" y="146.25" width="26" height="123.75" rx="3" fill="#e3dacc"/>
+            <rect x="123" y="20" width="26" height="250" rx="3" fill="#87867f"/>
+            <rect x="155" y="20" width="26" height="250" rx="3" fill="#d97757"/>
+            <text x="72" y="206" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">23.2</text>
+            <text x="104" y="140" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">49.5</text>
+            <text x="136" y="15" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#3d3d3a">100</text>
+            <text x="168" y="15" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#c6613f">100</text>
+            <!-- OpenVLA-OFT: 3.2, 19.7, 64.8, 97.7 -->
+            <rect x="214" y="262" width="26" height="8" rx="3" fill="#b0aea5"/>
+            <rect x="246" y="220.75" width="26" height="49.25" rx="3" fill="#e3dacc"/>
+            <rect x="278" y="108" width="26" height="162" rx="3" fill="#87867f"/>
+            <rect x="310" y="25.75" width="26" height="244.25" rx="3" fill="#d97757"/>
+            <text x="227" y="256" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">3.2</text>
+            <text x="259" y="214" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">19.7</text>
+            <text x="291" y="102" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">64.8</text>
+            <text x="323" y="19" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#c6613f">97.7</text>
+            <!-- pi0: 14.5, 19.2, 46.1, 62.6 -->
+            <rect x="369" y="233.75" width="26" height="36.25" rx="3" fill="#b0aea5"/>
+            <rect x="401" y="222" width="26" height="48" rx="3" fill="#e3dacc"/>
+            <rect x="433" y="154.75" width="26" height="115.25" rx="3" fill="#87867f"/>
+            <rect x="465" y="113.5" width="26" height="156.5" rx="3" fill="#d97757"/>
+            <text x="382" y="228" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">14.5</text>
+            <text x="414" y="216" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">19.2</text>
+            <text x="446" y="149" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">46.1</text>
+            <text x="478" y="107" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#c6613f">62.6</text>
+            <!-- model labels -->
+            <text x="120" y="290" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#141413">OpenVLA</text>
+            <text x="275" y="290" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#141413">OpenVLA-OFT</text>
+            <text x="430" y="290" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#141413">π0</text>
+            <!-- legend -->
+            <rect x="59" y="310" width="10" height="10" rx="2" fill="#b0aea5"/>
+            <text x="74" y="319" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">Clean</text>
+            <rect x="121" y="310" width="10" height="10" rx="2" fill="#e3dacc" stroke="#cccbc8"/>
+            <text x="136" y="319" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">Random</text>
+            <rect x="198" y="310" width="10" height="10" rx="2" fill="#87867f"/>
+            <text x="213" y="319" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">EDPA</text>
+            <rect x="262" y="310" width="10" height="10" rx="2" fill="#d97757"/>
+            <text x="277" y="319" font-family="sans-serif" font-size="9.5" fill="#c6613f" font-weight="700">VASA</text>
+          </svg>
+        </div>
+        <div class="chart-foot"><b>跨架构：</b>VASA 把 OpenVLA-OFT 的 FR 从 3.2% 拉到 97.7%，把 flow-matching 架构 π<sub>0</sub> 从 14.5% 拉到 62.6%（Long 套件 80.2%）。说明漏洞是跨模态交叉注意力的结构性缺陷，而非某个模型参数。</div>
+      </div>
+      <div class="atk-side">
+        <div class="card">
+          <div class="card-cap">Component Ablation · Figure 5（定性）</div>
+          <div class="rank-row">
+            <div class="rank-name">Full VASA<small>四项联合</small></div>
+            <div class="rank-bar"><div class="rank-fill" style="width:100%"></div></div>
+          </div>
+          <div class="rank-row">
+            <div class="rank-name">Attn only<small>只最大化 L_attn</small></div>
+            <div class="rank-bar"><div class="rank-fill" style="width:92%"></div></div>
+          </div>
+          <div class="rank-row">
+            <div class="rank-name">Disp + Misalign<small>传统语义级破坏</small></div>
+            <div class="rank-bar"><div class="rank-fill mid" style="width:46%"></div></div>
+          </div>
+          <div class="rank-row">
+            <div class="rank-name">Random<small>未优化贴片</small></div>
+            <div class="rank-bar"><div class="rank-fill low" style="width:22%"></div></div>
+          </div>
+          <div class="card-d" style="margin-top:4px;">只打注意力瓶颈（Attn only）就显著高于传统特征/对齐破坏，验证了“机制级劫持是物理策略崩溃的主要驱动”。</div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Physical Boundary · Figure 7</div>
+          <div class="thr-grid">
+            <div class="thr"><b>2%</b><span>视野面积</span><small>FR 70–80%</small></div>
+            <div class="thr"><b>3%</b><span>视野面积</span><small>FR 80–90%</small></div>
+            <div class="thr"><b>5%</b><span>视野面积</span><small>FR 100%</small></div>
+          </div>
+          <div class="card-d" style="margin-top:8px;">阈值效应明显：贴片不需要大面积遮挡视野，约 <b>5% 面积</b>就足以让四个 LIBERO 套件的策略全部失灵。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S8 Defense Results ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">07 / Results II · Defense</span>
+        <h1 class="h-1">APFT 把 100% 失败率压到 25.9%</h1>
+      </div>
+      <p class="lead">且干净任务不掉点：23.3% vs 原模型 23.2%。在自适应 VASA 下平均 FR 从 100.0% 降到 25.9%，EDPA-AF 仍有 96.6%。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="def-grid">
+        <div class="card">
+          <div class="card-cap">Table 3 · OpenVLA Failure Rate FR (%) ↓</div>
+          <div class="matrix">
+            <div class="mx-row mx-head">
+              <span class="mx-label">Method</span><span>Clean</span><span>Random</span><span>UADA</span><span>UPA</span><span>EDPA</span><span>VASA</span>
+            </div>
+            <div class="mx-row">
+              <span class="mx-label">Original</span><span>23.2</span><span>49.5</span><span>97.9</span><span>98.8</span><span class="mx-bad">100.0</span><span class="mx-bad">100.0</span>
+            </div>
+            <div class="mx-row">
+              <span class="mx-label">EDPA-AF</span><span>26.5</span><span>27.2</span><span>71.9</span><span>56.3</span><span>66.8</span><span class="mx-bad">96.6</span>
+            </div>
+            <div class="mx-row best">
+              <span class="mx-label">APFT (Ours)</span><span>23.3</span><span>24.1</span><span>25.0</span><span>24.7</span><span>25.7</span><span class="mx-hot">25.9</span>
+            </div>
+          </div>
+          <div class="chart-foot" style="margin-top:8px;"><b>自适应最坏情况：</b>VASA 贴片对 APFT 调优后的编码器有梯度访问并重新优化；APFT 仍把平均 FR 降低 74.1 个百分点，Long 套件最难（51.4%，但比未防御的 100% 改善 48.6 个百分点）。</div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Table 4 · APFT 组件消融（自适应 VASA，FR %）</div>
+          <div class="hbar-list">
+            <div class="hbar-row">
+              <div class="hb-name">Full APFT</div>
+              <div class="hb-track"><div class="hb-fill full" style="width:25.9%"></div></div>
+              <div class="hb-val">25.9</div>
+            </div>
+            <div class="hbar-row">
+              <div class="hb-name">w/o L_tac</div>
+              <div class="hb-track"><div class="hb-fill" style="width:28.6%"></div></div>
+              <div class="hb-val">28.6</div>
+            </div>
+            <div class="hbar-row">
+              <div class="hb-name">w/o L_geo</div>
+              <div class="hb-track"><div class="hb-fill" style="width:38.8%"></div></div>
+              <div class="hb-val">38.8</div>
+            </div>
+            <div class="hbar-row">
+              <div class="hb-name">w/o L_feat</div>
+              <div class="hb-track"><div class="hb-fill" style="width:44.4%"></div></div>
+              <div class="hb-val">44.4</div>
+            </div>
+            <div class="hbar-row">
+              <div class="hb-name">w/o L_pcad</div>
+              <div class="hb-track"><div class="hb-fill worst" style="width:87.5%"></div></div>
+              <div class="hb-val">87.5</div>
+            </div>
+          </div>
+          <div class="chart-foot" style="margin-top:9px;"><b>读法：</b>去掉注意力蒸馏 L_pcad 最伤（87.5%）；但只保留 L_pcad（only）时干净任务 FR 升到 33.5%、VASA 54.4%，说明“只护注意力”会伤干净能力。四项损失需要协同。</div>
+        </div>
+      </div>
+      <div class="recenter">
+        <div class="rc-card">
+          <div class="rc-tag">Mechanism · Figure 6</div>
+          <div class="rc-h">Clean / Random + Original</div>
+          <div class="rc-d">注意力持续停留在任务相关区域：夹爪、目标物体与局部可抓取结构。</div>
+        </div>
+        <div class="rc-card">
+          <div class="rc-tag">Failure Mode · 固着</div>
+          <div class="rc-h">VASA + Original</div>
+          <div class="rc-d">从第一个时间步就把注意力塌缩到贴片，并在整个 rollout 中困在那里；末端执行器与目标被忽略，运动静止或发散。</div>
+        </div>
+        <div class="rc-card good">
+          <div class="rc-tag">Attention Re-centering · APFT</div>
+          <div class="rc-h">VASA + APFT</div>
+          <div class="rc-d">抑制贴片固着，在接近阶段把注意力重新聚焦到夹爪与目标物体；不仅恢复每步空间归属（L_pcad），也让注意力随时间移动更稳（L_tac）。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S9 Real Robot ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">08 / Results III · Real Robot</span>
+        <h1 class="h-1">2,000 次真机试验：成功率 23.0% → 67.4%</h1>
+      </div>
+      <p class="lead">在 PiPER 平台上物理打印并部署 VASA 贴片，平均成功率从干净条件的 71.6% 跌到 23.0%；APFT 恢复到 67.4%，接近干净水平。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-k">Clean · Original</div>
+          <div class="kpi-v">71.6%</div>
+          <div class="kpi-d">无攻击基准</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-k">VASA · Original</div>
+          <div class="kpi-v">23.0%</div>
+          <div class="kpi-d">物理贴片导致崩溃</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-k">VASA · EDPA-AF</div>
+          <div class="kpi-v">40.6%</div>
+          <div class="kpi-d">全局对齐仅部分恢复</div>
+        </div>
+        <div class="kpi win">
+          <div class="kpi-k">VASA · APFT (Ours)</div>
+          <div class="kpi-v">67.4%</div>
+          <div class="kpi-d">平均 +26.8 个百分点 vs EDPA-AF</div>
+        </div>
+      </div>
+      <div class="real-grid">
+        <div class="card">
+          <div class="card-cap">Table 5 · Success Rate SR (%) ↑ Across 2,000 Trials</div>
+          <div class="rt-row rt-head">
+            <span class="rt-label">Task</span><span>Clean</span><span>VASA Orig.</span><span>VASA EDPA-AF</span><span>VASA APFT</span><span>Δ</span>
+          </div>
+          <div class="rt-row">
+            <span class="rt-label">Pick &amp; Place</span><span>79.0</span><span>28.0</span><span>50.0</span><span class="rt-apft">76.0</span><span class="rt-delta">+26.0</span>
+          </div>
+          <div class="rt-row">
+            <span class="rt-label">Open Drawer</span><span>75.0</span><span>25.0</span><span>45.0</span><span class="rt-apft">70.0</span><span class="rt-delta">+25.0</span>
+          </div>
+          <div class="rt-row">
+            <span class="rt-label">Sort Cube</span><span>70.0</span><span>24.0</span><span>43.0</span><span class="rt-apft">66.0</span><span class="rt-delta">+23.0</span>
+          </div>
+          <div class="rt-row">
+            <span class="rt-label">Pour Liquid</span><span>68.0</span><span>24.0</span><span>36.0</span><span class="rt-apft">64.0</span><span class="rt-delta">+28.0</span>
+          </div>
+          <div class="rt-row">
+            <span class="rt-label">Stack Cube</span><span>66.0</span><span>14.0</span><span>29.0</span><span class="rt-apft">61.0</span><span class="rt-delta">+32.0</span>
+          </div>
+          <div class="rt-row avg">
+            <span class="rt-label">Average</span><span>71.6</span><span>23.0</span><span>40.6</span><span class="rt-apft" style="background:var(--manilla);color:var(--clay-deep);">67.4</span><span class="rt-delta">+26.8</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Findings &amp; Boundary</div>
+          <div class="obs-list">
+            <div class="obs">
+              <div class="obs-n">01</div>
+              <div><div class="obs-t">物理世界复现注意力劫持</div><div class="obs-d">打印贴片把平均 SR 从 71.6% 打到 23.0%；精度要求高的 Stack Cube 从 66.0% 跌到 14.0%。</div></div>
+            </div>
+            <div class="obs">
+              <div class="obs-n">02</div>
+              <div><div class="obs-t">全局特征对齐不够</div><div class="obs-d">EDPA-AF 平均只恢复到 40.6%；接触丰富的 Pour Liquid 仅 36.0%，精确任务仍脆弱。</div></div>
+            </div>
+            <div class="obs">
+              <div class="obs-n">03</div>
+              <div><div class="obs-t">APFT 全面恢复，接近干净水平</div><div class="obs-d">五个任务全部提升；Pick &amp; Place 76.0% vs 干净 79.0%，Stack Cube 61.0%，比 EDPA-AF 高 32.0 个百分点。</div></div>
+            </div>
+            <div class="obs">
+              <div class="obs-n">04</div>
+              <div><div class="obs-t">不可解边界：单视角物理极限</div><div class="obs-d">目标被机械臂完全遮挡等极端情况，APFT 无法解决；论文指出需多模态传感融合（深度、触觉）与 WSN 多节点交叉验证。</div></div>
+            </div>
+          </div>
+          <div class="note-strip" style="margin-top:8px;padding:8px 10px;font-size:11px;">
+            <div class="rule"></div>
+            <div><b>部署友好：</b>APFT 是纯训练期防御；推理时没有额外检测、掩码或去噪分支，保持原 VLA 前向路径，适配资源受限的移动边缘节点。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S10 Closing ============ -->
+  <section class="slide s-close">
+    <div class="close-left">
+      <div class="chrome-min"><span>Closing</span><span>VLAGuard</span></div>
+      <div class="manifesto stagger">
+        <div class="meta">Take the message home</div>
+        <h2>护住注意力<br>才护住动作</h2>
+        <div class="sub">贴片之所以致命，是它抢走了动作 token 对关键区域的空间证据；把监督放在动作-视觉注意力上，就能在不增加推理开销的前提下恢复物理鲁棒性。</div>
+      </div>
+      <div class="sig"><span>VLAGuard · arXiv 2026</span><span>arXiv:2608.01028</span></div>
+    </div>
+    <div class="close-right">
+      <div class="chrome-min"><span>Takeaways</span><span>03 Points</span></div>
+      <div class="takeaways stagger">
+        <div class="take-item">
+          <div class="num">01</div>
+          <div><h3>机制：注意力劫持是第三级物理脆弱性</h3><p>动作查询 Q<sub>act</sub> 的交叉注意力是控制瓶颈；局域贴片成为吸引子，把注意力从夹爪、目标与可抓取区域拉走。因每行归一化，这是零和再分配。</p></div>
+        </div>
+        <div class="take-item">
+          <div class="num">02</div>
+          <div><h3>红队 VASA：用 EOT 优化可打印贴片</h3><p>L<sub>attn</sub> 吸引注意力（主导）、L<sub>disp</sub> 打散特征、L<sub>misalign</sub> 破坏图文对齐、L<sub>tv</sub> 保持平滑；仿真中 OpenVLA 平均 FR 达 100%，仅 5% 视野面积就足够。</p></div>
+        </div>
+        <div class="take-item">
+          <div class="num">03</div>
+          <div><h3>蓝队 APFT：冻结教师 + 只训视觉编码器</h3><p>用 L<sub>feat</sub>、L<sub>pcad</sub>、L<sub>geo</sub>、L<sub>tac</sub> 四项约束恢复干净注意力与时间稳定性；自适应 VASA 下仿真 FR 100% → 25.9%，真机 SR 23.0% → 67.4%，零推理开销。</p></div>
+        </div>
+      </div>
+      <div class="foot">边界：单视角 RGB 的物理极限需多模态传感融合；WSN 场景的下一步是多节点协同交叉验证与分布式共识防御。</div>
+    </div>
+  </section>
+
+  <div class="nav-dots" id="dots"></div>
+</div>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var canvas=document.getElementById('canvas');
+  var dotsBox=document.getElementById('dots');
+  var pageNo=document.getElementById('pageNo');
+  var cur=0,N=slides.length;
+
+  // single canvas centering + scaling
+  function fit(){
+    var s=Math.min(window.innerWidth/1280, window.innerHeight/720)*0.96;
+    canvas.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  window.addEventListener('resize',fit); fit();
+
+  // nav dots
+  slides.forEach(function(_,i){
+    var b=document.createElement('button');
+    b.setAttribute('aria-label','slide '+(i+1));
+    b.addEventListener('click',function(){go(i);});
+    dotsBox.appendChild(b);
+  });
+  var dots=[].slice.call(dotsBox.children);
+
+  function pad2(n){return (n<10?'0':'')+n;}
+
+  function go(i){
+    if(i<0||i>=N||(i===cur&&slides[i].classList.contains('active')))return;
+    slides[cur].classList.remove('active');
+    cur=i;
+    slides[cur].classList.add('active');
+    dots.forEach(function(d,k){d.classList.toggle('on',k===cur);});
+    pageNo.textContent=pad2(cur+1)+' / '+pad2(N);
+    var close=slides[cur].classList.contains('s-close');
+    document.querySelector('.chrome-top').style.opacity=close?0:1;
+    document.querySelector('.chrome-bottom').style.opacity=close?0:1;
+  }
+  go(0);
+  var h=parseInt((location.hash||'').replace('#',''),10);
+  if(h>=1&&h<=N)go(h-1);
+  window.addEventListener('hashchange',function(){
+    var x=parseInt((location.hash||'').replace('#',''),10);
+    if(x>=1&&x<=N)go(x-1);
+  });
+
+  // keyboard
+  window.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home'){go(0);}
+    else if(e.key==='End'){go(N-1);}
+  });
+
+  // wheel with throttle
+  var lock=false;
+  window.addEventListener('wheel',function(e){
+    if(lock)return;
+    if(Math.abs(e.deltaY)<24)return;
+    lock=true; setTimeout(function(){lock=false;},650);
+    go(e.deltaY>0?cur+1:cur-1);
+  },{passive:true});
+
+  // touch swipe
+  var tx=null;
+  window.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});
+  window.addEventListener('touchend',function(e){
+    if(tx===null)return;
+    var dx=e.changedTouches[0].clientX-tx; tx=null;
+    if(Math.abs(dx)>48)go(dx<0?cur+1:cur-1);
+  },{passive:true});
+})();
+</script>
+</body>
+</html>

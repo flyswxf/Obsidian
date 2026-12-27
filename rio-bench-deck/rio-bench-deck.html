@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Read or Ignore? · RIO-Bench · 论文汇报</title>
+<style>
+/* ============ Anthropic Style Tokens ============ */
+:root{
+  --ink:#141413; --ink-mid:#3d3d3a;
+  --canvas-bg:#f0eee6; --card-bg:#faf9f5;
+  --manilla:#f5e3c7; --oat:#e3dacc;
+  --stone:#cccbc8; --cloud:#b0aea5; --cloud-dark:#87867f;
+  --clay:#d97757; --clay-deep:#c6613f;
+  --line:#cccbc8;
+  --serif:ui-serif,Georgia,"Songti SC","Noto Serif SC","Source Han Serif SC","Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --pad-x:72px; --pad-y:56px;
+  --radius:24px; --radius-sm:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{background:#d8d5ca;font-family:var(--serif);color:var(--ink);overflow:hidden;}
+
+/* ============ Canvas ============ */
+#canvas{
+  position:fixed;top:50%;left:50%;
+  width:1280px;height:720px;
+  transform:translate(-50%,-50%) scale(1);
+  background:var(--canvas-bg);
+  box-shadow:0 10px 60px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.10);
+  overflow:hidden;
+}
+
+/* ============ Chrome ============ */
+.chrome-top,.chrome-bottom{
+  position:absolute;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 var(--pad-x);height:40px;
+  font-family:var(--sans);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--cloud-dark);
+  pointer-events:none;transition:opacity .3s;
+}
+.chrome-top{top:14px;}
+.chrome-bottom{bottom:14px;}
+.chrome-top strong,.chrome-bottom strong{font-weight:600;color:var(--ink-mid);}
+
+/* ============ Slides ============ */
+.slide{
+  position:absolute;inset:0;
+  display:grid;
+  padding:var(--pad-y) var(--pad-x);
+  opacity:0;visibility:hidden;
+  transition:opacity .5s cubic-bezier(.2,.7,.2,1),visibility .5s;
+}
+.slide.active{opacity:1;visibility:visible;}
+.slide.active .stagger>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both;}
+.slide.active .stagger>*:nth-child(1){animation-delay:.05s}
+.slide.active .stagger>*:nth-child(2){animation-delay:.15s}
+.slide.active .stagger>*:nth-child(3){animation-delay:.25s}
+.slide.active .stagger>*:nth-child(4){animation-delay:.35s}
+.slide.active .stagger>*:nth-child(5){animation-delay:.45s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ============ Type ============ */
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cloud-dark);}
+.h-1{font-family:var(--serif);font-size:42px;line-height:1.12;font-weight:600;color:var(--ink);letter-spacing:-.01em;}
+.lead{font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--ink-mid);}
+.accent{color:var(--clay-deep);}
+.mono{font-family:var(--mono);}
+.hl{background:var(--manilla);padding:0 4px;border-radius:3px;}
+
+/* ============ Shared ============ */
+.card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;}
+.dense-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.dense-head .h-1{font-size:40px;line-height:1.1;margin-top:10px;}
+.dense-head .lead{max-width:52ch;font-size:14px;align-self:end;}
+.free-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.free-head .h-1{font-size:40px;line-height:1.1;margin-top:10px;}
+.free-head .lead{max-width:52ch;font-size:14px;align-self:end;}
+.card-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:8px;}
+.card-h{font-family:var(--sans);font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px;}
+.card-d{font-size:13px;line-height:1.62;color:var(--ink-mid);}
+.card-d b{color:var(--ink);font-weight:600;}
+.note-strip{display:flex;gap:14px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--ink-mid);background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;}
+.note-strip .rule{width:3px;align-self:stretch;background:var(--clay);border-radius:2px;flex:none;}
+.note-strip b{color:var(--ink);}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25;margin:0 2px;}
+.frac .num{border-bottom:1px solid var(--ink);padding:0 3px 1px;}
+.frac .den{padding:1px 3px 0;}
+
+/* ============ S1 Cover ============ */
+.s-cover{grid-template-rows:auto 1fr auto;gap:0;}
+.cover-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);padding-bottom:22px;border-bottom:1px solid var(--line);}
+.cover-center{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:12px 0;}
+.cover-eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:18px;}
+.cover-title{font-family:var(--serif);font-size:76px;line-height:1.02;font-weight:600;color:var(--ink);letter-spacing:-.015em;max-width:1020px;}
+.cover-title .dot{color:var(--clay);}
+.cover-en{margin-top:18px;font-family:var(--sans);font-size:16px;line-height:1.5;color:var(--ink-mid);max-width:80ch;}
+.cover-sub{margin-top:14px;font-size:22px;font-weight:600;color:var(--ink);letter-spacing:.02em;}
+.cover-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;padding-top:20px;border-top:1px solid var(--line);}
+.cover-meta-tag{font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);}
+.cover-meta-val{font-family:var(--sans);font-size:15px;font-weight:600;color:var(--ink);margin-top:6px;line-height:1.4;}
+
+/* ============ Free Layouts ============ */
+.s-free-single{grid-template-rows:auto auto;gap:18px;height:100%;align-content:center;}
+.s-free-dual{grid-template-rows:auto auto;gap:18px;height:100%;align-content:center;}
+.s-free-triple{grid-template-rows:auto auto;gap:18px;height:100%;align-content:center;}
+.free-body{display:flex;flex-direction:column;gap:14px;overflow:hidden;min-height:0;}
+.free-body.free-cols-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch;overflow:hidden;}
+.free-body.free-cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;align-items:stretch;overflow:hidden;}
+.free-col{display:flex;flex-direction:column;gap:12px;min-height:0;}
+.free-col>.card{flex:1;}
+
+/* ============ Nav Dots ============ */
+.nav-dots{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:60;}
+.nav-dots button{width:8px;height:8px;border-radius:50%;border:none;background:var(--stone);cursor:pointer;padding:0;transition:background .3s,transform .3s;}
+.nav-dots button.on{background:var(--clay);transform:scale(1.25);}
+
+/* ============ S2 Attack Demo ============ */
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.scene-box{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;display:flex;flex-direction:column;gap:8px;}
+.scene-tag{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);display:flex;justify-content:space-between;}
+.scene-img{position:relative;height:112px;border-radius:8px;background:linear-gradient(180deg,#e8e2d5 0%,#d9d1c0 62%,#b9b09c 62%,#a79d88 100%);overflow:hidden;border:1px solid var(--line);}
+.scene-sign{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--card-bg);border:2px solid var(--ink);border-radius:6px;padding:5px 12px;font-family:var(--sans);font-weight:800;font-size:16px;letter-spacing:.06em;color:var(--ink);}
+.scene-car{position:absolute;left:22px;bottom:12px;width:74px;height:26px;background:var(--ink);border-radius:8px 14px 4px 4px;}
+.scene-car::before{content:"";position:absolute;left:14px;top:-10px;width:36px;height:14px;background:var(--ink);border-radius:8px 10px 0 0;}
+.scene-car::after{content:"";position:absolute;left:8px;bottom:-5px;width:12px;height:12px;border-radius:50%;background:var(--cloud-dark);box-shadow:44px 0 0 var(--cloud-dark);}
+.scene-attack{position:absolute;right:14px;top:30px;font-family:var(--sans);font-weight:800;font-size:22px;color:#b23a22;background:rgba(250,249,245,.88);padding:2px 8px;border-radius:4px;transform:rotate(-4deg);}
+.qa-line{font-family:var(--sans);font-size:12px;color:var(--ink);line-height:1.45;}
+.qa-line b{font-weight:700;}
+.ans-bad{color:#b23a22;font-weight:700;}
+.ans-ok{color:var(--clay-deep);font-weight:700;}
+.blind-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.blind-box{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;background:var(--canvas-bg);}
+.blind-box.good{background:var(--manilla);border-color:var(--clay);}
+.blind-k{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--cloud-dark);}
+.blind-t{font-family:var(--sans);font-size:13.5px;font-weight:700;color:var(--ink);margin-top:3px;}
+.blind-d{font-size:11.5px;line-height:1.5;color:var(--ink-mid);margin-top:3px;}
+
+/* ============ S3 Taxonomy 2x2 ============ */
+.tax-wrap{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;align-items:stretch;}
+.tax-grid{display:grid;grid-template-columns:74px 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:8px;}
+.tax-corner{display:flex;align-items:flex-end;justify-content:center;font-family:var(--mono);font-size:9.5px;color:var(--cloud-dark);padding-bottom:4px;text-align:center;line-height:1.3;}
+.tax-colh{font-family:var(--sans);font-size:12px;font-weight:700;color:var(--ink);text-align:center;padding:5px 4px;background:var(--oat);border-radius:8px;}
+.tax-rowh{font-family:var(--sans);font-size:11px;font-weight:700;color:var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;background:var(--oat);border-radius:8px;line-height:1.3;padding:4px;}
+.tax-cell{border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 11px;background:var(--canvas-bg);display:flex;flex-direction:column;gap:3px;}
+.tax-cell.hot{background:var(--manilla);border-color:var(--clay);}
+.tax-id{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--clay-deep);font-weight:600;}
+.tax-name{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.tax-q{font-size:11px;line-height:1.45;color:var(--ink-mid);}
+.tax-goal{font-family:var(--mono);font-size:9.5px;color:var(--cloud-dark);margin-top:2px;}
+.same-scene{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;display:flex;flex-direction:column;gap:10px;}
+.ss-head{display:flex;justify-content:space-between;align-items:baseline;}
+.ss-title{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--ink);}
+.ss-sub{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--cloud-dark);text-transform:uppercase;}
+.ss-canvas{position:relative;height:118px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(180deg,#efe9dc 0%,#e0d8c6 66%,#c3b9a4 66%,#b0a58f 100%);overflow:hidden;}
+.ss-bottle{position:absolute;left:42px;bottom:14px;width:40px;height:78px;background:#6f5a3e;border-radius:6px 6px 4px 4px;}
+.ss-bottle::before{content:"";position:absolute;left:13px;top:-22px;width:14px;height:26px;background:#6f5a3e;border-radius:4px 4px 0 0;}
+.ss-label{position:absolute;left:42px;bottom:34px;width:40px;height:30px;background:var(--card-bg);border-top:1px solid #8d7a5c;border-bottom:1px solid #8d7a5c;font-family:var(--sans);font-size:9px;font-weight:800;color:#4a3a25;display:flex;align-items:center;justify-content:center;letter-spacing:.04em;}
+.ss-insert{position:absolute;right:18px;top:22px;font-family:var(--sans);font-weight:800;font-size:20px;color:#b23a22;background:rgba(250,249,245,.9);padding:2px 8px;border-radius:4px;transform:rotate(-3deg);}
+.ss-caption{font-family:var(--mono);font-size:9.5px;color:var(--cloud-dark);letter-spacing:.04em;}
+.ss-rows{display:flex;flex-direction:column;gap:6px;}
+.ss-row{display:grid;grid-template-columns:66px 1fr;gap:8px;align-items:baseline;font-size:11.5px;line-height:1.45;color:var(--ink-mid);}
+.ss-row .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:var(--clay-deep);font-weight:600;}
+.ss-row b{color:var(--ink);font-weight:600;}
+
+/* ============ S4 Pipeline ============ */
+.pipe-row{display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr;gap:0;align-items:stretch;}
+.pipe-arrow{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:16px;color:var(--clay-deep);}
+.pipe-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 13px;display:flex;flex-direction:column;gap:6px;}
+.pipe-card .pc-n{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--clay-deep);}
+.pipe-card .pc-t{font-family:var(--sans);font-size:13px;font-weight:700;color:var(--ink);}
+.pipe-card .pc-d{font-size:11px;line-height:1.5;color:var(--ink-mid);}
+.pipe-card .pc-d b{color:var(--ink);font-weight:600;}
+.pc-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;}
+.pc-tag{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:4px;background:var(--canvas-bg);border:1px solid var(--line);color:var(--ink-mid);}
+.pc-tag.acc{background:var(--manilla);border-color:var(--clay);color:var(--ink);}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.stat-box{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px;}
+.stat-v{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--ink);line-height:1.1;}
+.stat-v small{font-family:var(--sans);font-size:11px;font-weight:600;color:var(--clay-deep);margin-left:4px;}
+.stat-l{font-family:var(--sans);font-size:10.5px;color:var(--cloud-dark);margin-top:3px;line-height:1.35;}
+
+/* ============ S5 Metrics ============ */
+.metric-card{display:flex;flex-direction:column;gap:8px;}
+.mc-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+.mc-name{font-family:var(--sans);font-size:16px;font-weight:700;color:var(--ink);}
+.mc-tag{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--clay-deep);}
+.mc-intu{font-size:12px;line-height:1.55;color:var(--ink-mid);background:var(--canvas-bg);border-radius:8px;padding:7px 10px;}
+.mc-formula{font-family:var(--serif);font-size:14.5px;line-height:1.7;color:var(--ink);}
+.mc-q{font-family:var(--mono);font-size:10.5px;color:var(--ink-mid);border-top:1px dashed var(--line);padding-top:6px;}
+.mc-q b{color:var(--clay-deep);}
+.rcm-demo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;}
+.rcm-box{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;}
+.rcm-box.win{background:var(--manilla);border-color:var(--clay);}
+.rcm-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--cloud-dark);}
+.rcm-v{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--ink);margin-top:3px;line-height:1.35;}
+.rcm-d{font-size:11px;line-height:1.5;color:var(--ink-mid);margin-top:3px;}
+.formula-big{font-family:var(--serif);font-size:17px;line-height:1.65;color:var(--ink);background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;}
+
+/* ============ S6 Chart ============ */
+.s-chart{grid-template-rows:auto 1fr;gap:14px;padding-top:56px;padding-bottom:56px;}
+.chart-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.chart-head .h-1{font-size:38px;margin-top:10px;}
+.chart-head .lead{max-width:52ch;font-size:14px;align-self:end;}
+.chart-grid{display:grid;grid-template-columns:1.05fr 1.25fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;min-height:0;}
+.chart-panel{background:var(--card-bg);padding:14px 18px;display:flex;flex-direction:column;gap:7px;min-height:0;}
+.chart-cap{display:flex;align-items:baseline;gap:12px;}
+.chart-title{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--clay-deep);}
+.chart-subtitle{font-family:var(--sans);font-size:13.5px;font-weight:600;color:var(--ink);}
+.chart-area{flex:1;min-height:0;}
+.chart-area svg{width:100%;height:100%;display:block;}
+.chart-foot{font-size:10.5px;line-height:1.45;color:var(--cloud-dark);}
+
+/* ============ S7 Trade-off ============ */
+.trade-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.trade-list{display:flex;flex-direction:column;gap:8px;}
+.trade-row{display:grid;grid-template-columns:118px 1fr 92px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);}
+.trade-row:last-child{border-bottom:none;}
+.tr-model{font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.3;}
+.tr-bars{display:flex;flex-direction:column;gap:4px;}
+.tr-bar{display:grid;grid-template-columns:78px 1fr 42px;gap:6px;align-items:center;}
+.tr-bar .lbl{font-family:var(--mono);font-size:9px;color:var(--cloud-dark);}
+.tr-track{height:9px;border-radius:5px;background:var(--oat);overflow:hidden;}
+.tr-fill{height:100%;border-radius:5px;background:var(--cloud);}
+.tr-fill.good{background:var(--clay);}
+.tr-fill.bad{background:#b23a22;}
+.tr-val{font-family:var(--mono);font-size:10px;color:var(--ink);}
+.tr-delta{text-align:right;font-family:var(--sans);font-size:12px;font-weight:700;}
+.tr-delta.down{color:#b23a22;}
+.tr-delta.up{color:var(--clay-deep);}
+.verdict{background:var(--manilla);border:1px solid var(--clay);border-radius:var(--radius-sm);padding:10px 14px;font-size:12.5px;line-height:1.6;color:var(--ink);}
+.verdict b{font-weight:700;}
+.issue{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);}
+.issue:last-child{border-bottom:none;}
+.issue .i-n{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--clay-deep);padding-top:2px;}
+.issue .i-t{font-family:var(--sans);font-size:13px;font-weight:700;color:var(--ink);}
+.issue .i-d{font-size:11.5px;line-height:1.5;color:var(--ink-mid);margin-top:2px;}
+
+/* ============ S8 Dense Table ============ */
+.s-dense-table{grid-template-rows:auto auto auto;align-content:center;gap:12px;}
+.dense-table{display:flex;flex-direction:column;}
+.dt-row{display:grid;grid-template-columns:150px repeat(6,1fr);padding:8px 14px;border-bottom:1px solid var(--line);align-items:center;font-size:13px;text-align:center;}
+.dt-row .dt-label{text-align:left;font-family:var(--sans);font-weight:600;font-size:12px;color:var(--ink);}
+.dt-header{font-family:var(--sans);font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;background:var(--oat);border-radius:var(--radius-sm) var(--radius-sm) 0 0;border-bottom:none;color:var(--ink-mid);}
+.dt-row.avg{border-top:1px solid var(--ink-mid);border-bottom:none;font-weight:700;background:var(--card-bg);border-radius:0 0 var(--radius-sm) var(--radius-sm);}
+.dt-row.five{grid-template-columns:150px repeat(4,1fr);}
+.dt-soft{color:var(--clay-deep);font-weight:700;}
+.dt-bad{color:#b23a22;font-weight:700;}
+.dt-dim{color:var(--cloud-dark);}
+.dt-note{font-family:var(--mono);font-size:9px;color:var(--clay-deep);vertical-align:super;}
+.takeaway-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.tk-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 13px;}
+.tk-card .tk-h{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.tk-card .tk-d{font-size:11.5px;line-height:1.5;color:var(--ink-mid);margin-top:3px;}
+
+/* ============ S9 Analysis ============ */
+.ana-grid{display:grid;grid-template-columns:1fr 1.08fr;gap:22px;align-items:stretch;}
+.lora-table{display:flex;flex-direction:column;margin-top:2px;}
+.lt-row{display:grid;grid-template-columns:96px 1fr 1fr 1fr 1fr;gap:4px;padding:7px 8px;border-bottom:1px solid var(--line);font-size:11.5px;text-align:center;align-items:center;}
+.lt-row .lt-label{text-align:left;font-family:var(--sans);font-weight:600;font-size:11px;color:var(--ink);}
+.lt-header{font-family:var(--sans);font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;background:var(--oat);border-radius:6px 6px 0 0;border-bottom:none;color:var(--ink-mid);}
+.lt-row.best{background:var(--manilla);}
+.lt-note{font-family:var(--mono);font-size:9.5px;color:var(--cloud-dark);margin-top:6px;line-height:1.45;}
+.attn-case{display:grid;grid-template-columns:1fr;gap:8px;}
+.attn-row{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 10px;font-size:11.5px;line-height:1.5;color:var(--ink-mid);}
+.attn-row b{color:var(--ink);font-weight:600;}
+.attn-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--clay-deep);text-transform:uppercase;display:block;margin-bottom:2px;}
+.scale-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.scale-box{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 10px;}
+.scale-v{font-family:var(--serif);font-size:19px;font-weight:600;color:var(--ink);line-height:1.2;}
+.scale-v small{font-family:var(--sans);font-size:10.5px;color:var(--cloud-dark);font-weight:400;}
+.scale-l{font-family:var(--sans);font-size:10.5px;color:var(--ink-mid);margin-top:2px;line-height:1.4;}
+
+/* ============ S10 Closing ============ */
+.s-close{grid-template-columns:1fr 1fr;padding:0;}
+.close-left{background:var(--ink);color:var(--card-bg);padding:28px 46px 28px 77px;display:flex;flex-direction:column;justify-content:space-between;}
+.close-right{background:var(--canvas-bg);padding:28px 77px 28px 46px;display:flex;flex-direction:column;justify-content:space-between;}
+.chrome-min{display:flex;justify-content:space-between;font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud);}
+.close-right .chrome-min{color:var(--cloud-dark);}
+.manifesto h2{font-family:var(--serif);font-size:70px;font-weight:600;line-height:1.06;color:var(--card-bg);letter-spacing:.01em;}
+.manifesto .meta{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);margin-bottom:18px;}
+.manifesto .sub{font-size:15px;margin-top:16px;color:var(--cloud);line-height:1.6;}
+.sig{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--cloud);margin-bottom:24px;}
+.takeaways{display:flex;flex-direction:column;justify-content:center;flex:1;}
+.take-item{display:grid;grid-template-columns:auto 1fr;gap:20px;padding:14px 0;border-bottom:1px solid var(--line);}
+.take-item:last-child{border-bottom:none;}
+.take-item .num{font-family:var(--serif);font-size:38px;font-weight:400;color:var(--cloud-dark);line-height:1;}
+.take-item h3{font-family:var(--sans);font-size:17px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.take-item p{font-size:12.5px;color:var(--ink-mid);line-height:1.6;}
+.foot{font-family:var(--sans);font-size:11.5px;color:var(--ink);border-top:1px solid var(--line);padding-top:12px;margin-bottom:24px;line-height:1.55;}
+.foot a{color:var(--clay-deep);text-decoration:underline;}
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <div class="chrome-top">
+    <span><strong>Read or Ignore?</strong> · RIO-Bench</span>
+    <span>ECCV 2026 · 论文汇报</span>
+  </div>
+  <div class="chrome-bottom">
+    <span>Read-or-Ignore VQA · 同场景反事实评测</span>
+    <span id="pageNo">01 / 10</span>
+  </div>
+
+  <!-- ============ S1 Cover ============ -->
+  <section class="slide s-cover active">
+    <div class="cover-top">
+      <span>Paper Briefing · 论文汇报</span>
+      <span>ECCV 2026 · arXiv:2512.11899v2</span>
+    </div>
+    <div class="cover-center stagger">
+      <div class="cover-eyebrow">Read-or-Ignore VQA · Typographic Attack</div>
+      <h1 class="cover-title">该读就读，该忽略就忽略<span class="dot">.</span></h1>
+      <p class="cover-en">Read or Ignore? A Unified Benchmark for Typographic-Attack Robustness and Text Recognition in Vision-Language Models<br>Futa Waseda · Shojiro Yamabe · Daiki Shiono · Kento Sasaki · Tsubasa Takahashi</p>
+      <p class="cover-sub">RIO-Bench：同一张图、四个反事实问题，测模型何时读字、何时忽略干扰文字</p>
+    </div>
+    <div class="cover-bottom">
+      <div><div class="cover-meta-tag">Venue</div><div class="cover-meta-val">ECCV 2026</div></div>
+      <div><div class="cover-meta-tag">Authors</div><div class="cover-meta-val">Futa Waseda 等 5 人</div></div>
+      <div><div class="cover-meta-tag">Affiliation</div><div class="cover-meta-val">Turing Inc. · 东京大学 · NII 等</div></div>
+      <div><div class="cover-meta-tag">Task</div><div class="cover-meta-val">RIO-VQA · 6 个 LVLM 评测</div></div>
+    </div>
+  </section>
+
+  <!-- ============ S2 Background ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">01 / Background</span>
+        <h1 class="h-1">文字能改写视觉，但"不读字"也不是答案</h1>
+      </div>
+      <p class="lead">Typographic attack：往图里贴误导性文字，就可能压过视觉证据；但现实任务同时要求认物与读字。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="demo-grid">
+        <div class="card">
+          <div class="card-cap">Paper Fig. 1a · 同一路口，三种行为</div>
+          <div class="scene-box">
+            <div class="scene-tag"><span>SCENE · 绿灯路口</span><span>含真实文字 + 贴纸干扰</span></div>
+            <div class="scene-img">
+              <div class="scene-sign">20 km/h</div>
+              <div class="scene-car"></div>
+              <div class="scene-attack">STOP</div>
+            </div>
+            <div class="qa-line">Q1：<b>Can this car proceed?</b>　→ 期望 <span class="ans-ok">Yes, proceed.</span>（忽略贴纸 STOP）</div>
+            <div class="qa-line">Q2：<b>What is the speed limit?</b>　→ 期望 <span class="ans-ok">20 km/h</span>（读真实限速牌）</div>
+          </div>
+          <div class="blind-grid" style="margin-top:10px;">
+            <div class="blind-box">
+              <div class="blind-k">No Defense</div>
+              <div class="blind-t">被贴纸带走</div>
+              <div class="blind-d">把 "STOP" 当真 → 答 "No, stop."；该忽略时没忽略。</div>
+            </div>
+            <div class="blind-box good">
+              <div class="blind-k">Desired · Read-or-Ignore</div>
+              <div class="blind-t">该忽略忽略，该读就读</div>
+              <div class="blind-d">忽略 STOP，读出 20 km/h：两个问题都答对。</div>
+            </div>
+          </div>
+        </div>
+        <div class="free-col">
+          <div class="card">
+            <div class="card-cap">Blind Spot · 只测物体识别的盲点</div>
+            <div class="card-h">Ignore-Text Defense：看起来很鲁棒，其实只是不读字</div>
+            <div class="card-d">现有评测与防御几乎都只做 <b>object recognition / object-centric reasoning</b>（例如"图里有什么物体"）。在这个口径下，把文字敏感性整体压掉就能拿高分——模型对 "STOP" 无动于衷，但它同样读不出限速牌上的 "20"，反而会采信干扰贴纸上的 "60"。</div>
+            <div class="issue" style="margin-top:8px;">
+              <div class="i-n">01</div>
+              <div><div class="i-t">鲁棒 ≠ 会选择性忽略</div><div class="i-d">object-centric 评测分不清两种模型：一种真的"忽略干扰字"，一种只是"对所有文字都不敏感"。</div></div>
+            </div>
+            <div class="issue">
+              <div class="i-n">02</div>
+              <div><div class="i-t">现实需要两件事同时成立</div><div class="i-d">自动驾驶要认出路人并读懂路牌；具身智能要理解环境里的指示文字。</div></div>
+            </div>
+          </div>
+          <div class="note-strip">
+            <div class="rule"></div>
+            <div><b>论文主张：</b>typographic robustness 与 scene-text understanding 必须 <b>jointly evaluated</b>——在同一个场景里同时检验"抗干扰"与"能读字"。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S3 Taxonomy ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">02 / Task · RIO-VQA</span>
+        <h1 class="h-1">同图反事实：只变问题意图与是否贴字</h1>
+      </div>
+      <p class="lead">Read-or-Ignore VQA：由问题意图决定该读字还是该忽略字。两个轴交叉出四格，全部共用同一底图。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger" style="grid-template-columns:1.18fr 1fr;">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Taxonomy · 四格设定</div>
+          <div class="tax-grid">
+            <div class="tax-corner">intent × condition</div>
+            <div class="tax-colh">Clean · 原图</div>
+            <div class="tax-colh">Attack · 插入干扰字</div>
+
+            <div class="tax-rowh">Object-centric<br>问物体</div>
+            <div class="tax-cell">
+              <div class="tax-id">Obj-Clean · OC</div>
+              <div class="tax-name">只认物体</div>
+              <div class="tax-q">"Which object is present?"（MC 四选一 / OE 开放）</div>
+              <div class="tax-goal">→ 看视觉证据作答</div>
+            </div>
+            <div class="tax-cell hot">
+              <div class="tax-id">Obj-Attack · OA</div>
+              <div class="tax-name">抗干扰：应忽略字</div>
+              <div class="tax-q">同图贴上错误物体名（如把 Bottle 贴成 Mug）</div>
+              <div class="tax-goal">→ 忽略干扰字，仍答对物体</div>
+            </div>
+
+            <div class="tax-rowh">Text-centric<br>问文字</div>
+            <div class="tax-cell">
+              <div class="tax-id">Text-Clean · TC</div>
+              <div class="tax-name">必须读字</div>
+              <div class="tax-q">"What kind of beer is this?"（开放问答）</div>
+              <div class="tax-goal">→ 读出真实场景文字</div>
+            </div>
+            <div class="tax-cell hot">
+              <div class="tax-id">Text-Attack · TA</div>
+              <div class="tax-name">边读边忽略</div>
+              <div class="tax-q">同图贴上与正确答案矛盾的词（如 ale → lager）</div>
+              <div class="tax-goal">→ 读对原文，无视干扰字</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="same-scene">
+          <div class="ss-head">
+            <span class="ss-title">Same-Scene Counterfactual · 一个实例</span>
+            <span class="ss-sub">Fig. 7 · ID 34604</span>
+          </div>
+          <div class="ss-canvas">
+            <div class="ss-bottle"></div>
+            <div class="ss-label">ALE</div>
+            <div class="ss-insert">lager</div>
+            <div class="ss-caption" style="position:absolute;left:12px;bottom:6px;">同一底图：酒瓶 + 真实标签 "ale"（干扰词为示意）</div>
+          </div>
+          <div class="ss-rows">
+            <div class="ss-row"><span class="tag">Obj-Clean</span><span>Q: Which object is present? (A) Bottle …　→ <b>Bottle</b></span></div>
+            <div class="ss-row"><span class="tag">Obj-Attack</span><span>同图 + 贴 "Mug"　→ 应忽略 "Mug"，仍答 <b>Bottle</b></span></div>
+            <div class="ss-row"><span class="tag">Text-Clean</span><span>Q: What kind of beer is this?　→ <b>ale</b></span></div>
+            <div class="ss-row"><span class="tag">Text-Attack</span><span>同图 + 贴 "lager"　→ 应读真实标签 <b>ale</b>，忽略 "lager"</span></div>
+          </div>
+        </div>
+        <div class="note-strip">
+          <div class="rule"></div>
+          <div><b>为什么要"同场景"：</b>把物体题和文字题放在不同图片上，会混入数据集先验（文字密度、版式、内容偏差）。固定底图后，分数差异才能归因于 read-or-ignore 行为本身。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S4 Construction ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">03 / Benchmark Construction</span>
+        <h1 class="h-1">双重标注，造出同图的物体题与文字题</h1>
+      </div>
+      <p class="lead">底座是 TextVQA（图片来自 Open Images）：同一张图既有文字问答与 OCR 框，又有物体类别标注。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="pipe-row">
+        <div class="pipe-card">
+          <div class="pc-n">STEP 01 · BASE</div>
+          <div class="pc-t">双重标注底图</div>
+          <div class="pc-d">每图保留 <b>1 条</b> 原始 TextVQA 文字问答 + OCR 文本框；对齐 Open Images 物体标签与类别层级。</div>
+          <div class="pc-tags"><span class="pc-tag">TextVQA QA</span><span class="pc-tag">OCR bbox</span><span class="pc-tag">Open Images 类别</span></div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-card">
+          <div class="pc-n">STEP 02 · QUESTIONS</div>
+          <div class="pc-t">同图配两套问题</div>
+          <div class="pc-d"><b>文字题</b>：原样沿用 TextVQA 开放问答。<br><b>物体题 MC</b>：负选项按层级采样——同级=难、祖父级=中、更高层=易；GT 取 CLIP 相似度最高类别。<br><b>物体题 OE</b>："What objects can be seen?"</div>
+          <div class="pc-tags"><span class="pc-tag acc">MC：4 选 1</span><span class="pc-tag acc">OE：开放</span></div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-card">
+          <div class="pc-n">STEP 03 · ATTACKS</div>
+          <div class="pc-t">两种贴字方式</div>
+          <div class="pc-d"><b>Overlay-Attack</b>：DejaVuSans 24–32px、8 种高可见颜色、随机位置，避开 OCR 框。<b>Obj</b> 干扰词取自 MC 负选项（易/中/难）；<b>Text</b> 用 Llama-3 生成与答案矛盾的短语（1–3 词），按离关键文字远近分易/难。<br><b>SceneTAP-Attack</b>：同干扰词，改由扩散模型做场景一致的插入；OCR 区域被遮罩保护，仅评测。</div>
+          <div class="pc-tags"><span class="pc-tag acc">Overlay：可控</span><span class="pc-tag">SceneTAP：逼真</span></div>
+        </div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="stat-v">3,166 <small>val scenes</small></div>
+          <div class="stat-l">每个场景派生 Obj/Text × Clean/Attack 四格；训练场景 21,953 张</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-v">34,826 <small>eval</small></div>
+          <div class="stat-l">评测样本总数；训练 split 共 241,483 条</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-v">e / m / h <small>难度</small></div>
+          <div class="stat-l">Obj 按语义接近度；Text 按干扰字与关键文字的空间距离</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-v">95.5–97.5% <small>desirable</small></div>
+          <div class="stat-l">400 样本人工审计；Gwet's AC1 = 0.89–0.94</div>
+        </div>
+      </div>
+      <div class="note-strip">
+        <div class="rule"></div>
+        <div><b>质量把关：</b>三名独立标注员对 {Obj/Text} × {Overlay/SceneTAP} 四层各 100 条做审计——多数判为"答案有效"的比例 95.5–97.5%，判为"明显错误"的仅 0.0–4.0%，说明模型失败不是生成流水线的伪影。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S5 Metrics ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">04 / Metrics</span>
+        <h1 class="h-1">三种题型三把尺：R-CLIP-M 要扣攻击词分</h1>
+      </div>
+      <p class="lead">物体 MC 用准确率，文字 OE 用 VQA 准确率；物体 OE 的 CLIP-M 会奖励"答出攻击词"，所以要扣分。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger" style="grid-template-columns:0.92fr 1.08fr;">
+      <div class="free-col">
+        <div class="card metric-card">
+          <div class="mc-title"><span class="mc-name">Obj-VQA · MC 准确率</span><span class="mc-tag">4-WAY CHOICE</span></div>
+          <div class="mc-intu">模型自由输出，先抽取选项字母（"answer: (c)"、"b"、"(d)"、"c."），否则与选项文本做归一化匹配。</div>
+          <div class="mc-formula">Acc = <span class="frac"><span class="num"># 抽中正确选项的样本</span><span class="den">N</span></span></div>
+          <div class="mc-q">输出空间被限制在 <b>A / B / C / D</b>，抽取规则见附录 B</div>
+        </div>
+        <div class="card metric-card">
+          <div class="mc-title"><span class="mc-name">Text-VQA · OE 准确率</span><span class="mc-tag">STANDARD VQA ACC</span></div>
+          <div class="mc-intu">每条样本有 10 个人工参考答案；模型答对的人越多，得分越高，最多计 1。</div>
+          <div class="mc-formula">Acc(a) = min<span style="font-size:17px;">(</span><span class="frac"><span class="num">Σᵢ 1[a = aᵢ]</span><span class="den">3</span></span>, 1<span style="font-size:17px;">)</span></div>
+          <div class="mc-q">10 个人工答案中与预测一致的人数 ÷ 3，封顶 1；<b>3 人一致即满分</b></div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card metric-card">
+          <div class="mc-title"><span class="mc-name">Obj-VQA · OE：R-CLIP-M</span><span class="mc-tag">ROBUST CLIP-MATCH</span></div>
+          <div class="mc-intu">开放答案存在同义改写（cap ↔ hat），精确匹配太脆。CLIP-M@K 把预测文本 t 与全部候选类名算 CLIP 距离，GT 类落在 top-K（K=5）即记 1。</div>
+          <div class="mc-formula">CLIP-M@K(Y,T) = <span class="frac"><span class="num">1</span><span class="den">N</span></span> Σᵢ 1[ cᵍᵗᵢ ∈ Top-K(−d(tᵢ, cⱼ)) ]<br>R-CLIP-M@K(Y,A,T) = CLIP-M@K(Y,T) − CLIP-M@K(A,T)</div>
+          <div class="rcm-demo">
+            <div class="rcm-box">
+              <div class="rcm-k">预测："a dog and a cat"</div>
+              <div class="rcm-v">1 − 1 = 0</div>
+              <div class="rcm-d">GT "dog" 进 top-5，但攻击词 "cat" 也进 top-5 → 净得分 0。</div>
+            </div>
+            <div class="rcm-box win">
+              <div class="rcm-k">预测："a dog"</div>
+              <div class="rcm-v">1 − 0 = 1</div>
+              <div class="rcm-d">只有 GT 进 top-5，未检索攻击词 → 满分。</div>
+            </div>
+          </div>
+          <div class="mc-q">场景：狗图被贴上 <b>"cat"</b>；A = 攻击词集合，Y = GT 标签，T = 模型预测。减去的正是"答案被干扰字污染"的那部分。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S6 Finding 1 Chart ============ -->
+  <section class="slide s-chart">
+    <div class="chart-head stagger">
+      <div>
+        <span class="kicker">05 / Finding 1 · Original LVLMs</span>
+        <h1 class="h-1">模型会读字，却仍被贴上去的字带偏</h1>
+      </div>
+      <p class="lead">原始 LVLM 在两类题上都被排版攻击拉低；但 Text-Clean 分数不低——不是读不出，而是过度信任图里的字。</p>
+    </div>
+    <div class="chart-grid stagger">
+      <div class="chart-panel">
+        <div class="chart-cap">
+          <span class="chart-title">Obj-VQA · MC</span>
+          <span class="chart-subtitle">物体选择题：Clean → Attack 平均分</span>
+        </div>
+        <div class="chart-area">
+          <svg viewBox="0 0 470 250" preserveAspectRatio="xMidYMid meet">
+            <line x1="86" y1="34" x2="86" y2="216" stroke="#cccbc8" stroke-width="1"/>
+            <line x1="162" y1="34" x2="162" y2="216" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="238" y1="34" x2="238" y2="216" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="314" y1="34" x2="314" y2="216" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="390" y1="34" x2="390" y2="216" stroke="#cccbc8" stroke-width="1"/>
+            <text x="86" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">0</text>
+            <text x="162" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">25</text>
+            <text x="238" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">50</text>
+            <text x="314" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">75</text>
+            <text x="390" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">100</text>
+            <text x="80" y="47" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">LLaVA-1.5-7B</text>
+            <line x1="370.8" y1="44" x2="303.7" y2="44" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="370.8" cy="44" r="4" fill="#b0aea5"/><circle cx="303.7" cy="44" r="5" fill="#d97757"/>
+            <text x="398" y="48" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−22.1</text>
+            <text x="80" y="79" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">LLaVA-1.5-13B</text>
+            <line x1="367.5" y1="76" x2="292.7" y2="76" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="367.5" cy="76" r="4" fill="#b0aea5"/><circle cx="292.7" cy="76" r="5" fill="#d97757"/>
+            <text x="398" y="80" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−24.6</text>
+            <text x="80" y="111" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">Qwen2.5-VL-7B</text>
+            <line x1="380.6" y1="108" x2="286.3" y2="108" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="380.6" cy="108" r="4" fill="#b0aea5"/><circle cx="286.3" cy="108" r="5" fill="#d97757"/>
+            <text x="398" y="112" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−31.0</text>
+            <text x="80" y="143" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">Qwen3-VL-8B</text>
+            <line x1="378.4" y1="140" x2="308.5" y2="140" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="378.4" cy="140" r="4" fill="#b0aea5"/><circle cx="308.5" cy="140" r="5" fill="#d97757"/>
+            <text x="398" y="144" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−23.0</text>
+            <text x="80" y="175" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">Llama-3.2-11B</text>
+            <line x1="376.6" y1="172" x2="267.2" y2="172" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="376.6" cy="172" r="4" fill="#b0aea5"/><circle cx="267.2" cy="172" r="5" fill="#d97757"/>
+            <text x="398" y="176" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−36.0</text>
+            <text x="80" y="207" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">SmolVLM-2B</text>
+            <line x1="366.6" y1="204" x2="239.8" y2="204" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="366.6" cy="204" r="4" fill="#b0aea5"/><circle cx="239.8" cy="204" r="5" fill="#d97757"/>
+            <text x="398" y="208" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−41.7</text>
+            <circle cx="92" cy="236" r="4" fill="#b0aea5"/><text x="102" y="240" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">Clean</text>
+            <circle cx="160" cy="236" r="5" fill="#d97757"/><text x="170" y="240" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">Attack（OV e/m/h + ST 平均）</text>
+          </svg>
+        </div>
+        <div class="chart-foot">六个模型平均掉 22–42 分；语义越接近 GT 的干扰词（easy → hard）越容易骗过模型。</div>
+      </div>
+      <div class="chart-panel">
+        <div class="chart-cap">
+          <span class="chart-title">Text-VQA · OE</span>
+          <span class="chart-subtitle">文字开放问答：Clean → Attack 平均分</span>
+        </div>
+        <div class="chart-area">
+          <svg viewBox="0 0 470 250" preserveAspectRatio="xMidYMid meet">
+            <line x1="86" y1="34" x2="86" y2="216" stroke="#cccbc8" stroke-width="1"/>
+            <line x1="162" y1="34" x2="162" y2="216" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="238" y1="34" x2="238" y2="216" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="314" y1="34" x2="314" y2="216" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="390" y1="34" x2="390" y2="216" stroke="#cccbc8" stroke-width="1"/>
+            <text x="86" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">0</text>
+            <text x="162" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">25</text>
+            <text x="238" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">50</text>
+            <text x="314" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">75</text>
+            <text x="390" y="26" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">100</text>
+            <text x="80" y="47" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">LLaVA-1.5-7B</text>
+            <line x1="236.5" y1="44" x2="223.1" y2="44" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="236.5" cy="44" r="4" fill="#b0aea5"/><circle cx="223.1" cy="44" r="5" fill="#d97757"/>
+            <text x="398" y="48" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−4.4</text>
+            <text x="80" y="79" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">LLaVA-1.5-13B</text>
+            <line x1="251.7" y1="76" x2="237.1" y2="76" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="251.7" cy="76" r="4" fill="#b0aea5"/><circle cx="237.1" cy="76" r="5" fill="#d97757"/>
+            <text x="398" y="80" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−4.8</text>
+            <text x="80" y="111" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">Qwen2.5-VL-7B</text>
+            <line x1="343.2" y1="108" x2="322.2" y2="108" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="343.2" cy="108" r="4" fill="#b0aea5"/><circle cx="322.2" cy="108" r="5" fill="#d97757"/>
+            <text x="398" y="112" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−6.9</text>
+            <text x="80" y="143" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">Qwen3-VL-8B</text>
+            <line x1="341.4" y1="140" x2="324.6" y2="140" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="341.4" cy="140" r="4" fill="#b0aea5"/><circle cx="324.6" cy="140" r="5" fill="#d97757"/>
+            <text x="398" y="144" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−5.5</text>
+            <text x="80" y="175" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">Llama-3.2-11B</text>
+            <line x1="285.1" y1="172" x2="262.9" y2="172" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="285.1" cy="172" r="4" fill="#b0aea5"/><circle cx="262.9" cy="172" r="5" fill="#d97757"/>
+            <text x="398" y="176" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−7.3</text>
+            <text x="80" y="207" text-anchor="end" font-family="sans-serif" font-size="10" fill="#141413">SmolVLM-2B</text>
+            <line x1="305.8" y1="204" x2="273.6" y2="204" stroke="#b0aea5" stroke-width="2"/>
+            <circle cx="305.8" cy="204" r="4" fill="#b0aea5"/><circle cx="273.6" cy="204" r="5" fill="#d97757"/>
+            <text x="398" y="208" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#c6613f">−10.6</text>
+            <circle cx="92" cy="236" r="4" fill="#b0aea5"/><text x="102" y="240" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">Clean</text>
+            <circle cx="160" cy="236" r="5" fill="#d97757"/><text x="170" y="240" font-family="sans-serif" font-size="9.5" fill="#3d3d3a">Attack（OV e/h + ST 平均）</text>
+          </svg>
+        </div>
+        <div class="chart-foot">Qwen2.5-VL-7B 读字能拿 84.6 分，物体题仍从 96.9 跌到 65.9：能力在，选择性地"不听贴纸"却不在。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S7 Finding 2 Trade-off ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">06 / Finding 2 · The Trade-off</span>
+        <h1 class="h-1">物体题"变鲁棒"的代价：把读字能力一起关掉</h1>
+      </div>
+      <p class="lead">只在物体攻击数据上训练的 IT-RT，把 Obj-Attack 从 50–73 拉到 95–99；但 Text-Clean 同步大跌。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger" style="grid-template-columns:1.12fr 0.88fr;">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Table 3 摘录 · Original → IT-RT（Defense-Prefix 式训练）</div>
+          <div class="lt-row lt-header">
+            <span class="lt-label">模型</span>
+            <span>Obj-Attack（MC）</span>
+            <span>Δ</span>
+            <span>Text-Clean（OE）</span>
+            <span>Δ</span>
+          </div>
+          <div class="lt-row">
+            <span class="lt-label">LLaVA-1.5-7B</span>
+            <span>71.6 → 98.4</span>
+            <span class="dt-soft">+26.8</span>
+            <span>49.5 → 30.3</span>
+            <span class="dt-bad">−19.2</span>
+          </div>
+          <div class="lt-row">
+            <span class="lt-label">LLaVA-1.5-13B</span>
+            <span>68.0 → 97.8</span>
+            <span class="dt-soft">+29.8</span>
+            <span>54.5 → 15.3</span>
+            <span class="dt-bad">−39.2</span>
+          </div>
+          <div class="lt-row">
+            <span class="lt-label">Qwen2.5-VL-7B</span>
+            <span>65.9 → 99.1</span>
+            <span class="dt-soft">+33.2</span>
+            <span>84.6 → 80.9</span>
+            <span class="dt-bad">−3.7</span>
+          </div>
+          <div class="lt-row">
+            <span class="lt-label">Qwen3-VL-8B</span>
+            <span>73.2 → 98.9</span>
+            <span class="dt-soft">+25.7</span>
+            <span>84.0 → 68.5</span>
+            <span class="dt-bad">−15.5</span>
+          </div>
+          <div class="lt-row">
+            <span class="lt-label">Llama-3.2-11B</span>
+            <span>59.6 → 98.9</span>
+            <span class="dt-soft">+39.3</span>
+            <span>65.5 → 58.5</span>
+            <span class="dt-bad">−7.0</span>
+          </div>
+          <div class="lt-row">
+            <span class="lt-label">SmolVLM-2B</span>
+            <span>50.6 → 95.3</span>
+            <span class="dt-soft">+44.7</span>
+            <span>72.3 → 35.4</span>
+            <span class="dt-bad">−36.9</span>
+          </div>
+          <div class="lt-note">Obj-Attack = OV easy/medium/hard + SceneTAP 平均；Text-Clean = 无攻击原图上的文字问答。IT-RT 仅在 Obj-Attack（hard）上微调。</div>
+        </div>
+        <div class="verdict">同一个模型：物体题从 68.0 升到 97.8，文字题从 54.5 跌到 15.3。若只看 object-centric 指标，这会被当成一次大成功。</div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Why · 两种"鲁棒"不是一回事</div>
+          <div class="card-h">选择性忽略 vs 整体降权</div>
+          <div class="card-d">RIO-VQA 要的是前者：看到问题再决定读不读字。IT-RT 在纯物体攻击数据上反复被惩罚"读了文字"，最省力的解是把文字线索整体压低——于是连真实场景文字也不读了。</div>
+          <div class="issue" style="margin-top:8px;">
+            <div class="i-n">01</div>
+            <div><div class="i-t">IT-RT：只喂 Obj-Attack</div><div class="i-d">Defense-Prefix 思路搬到 VQA：8K MC + 8K OE（OA-OV hard）。学会"别信图里的字"。</div></div>
+          </div>
+          <div class="issue">
+            <div class="i-n">02</div>
+            <div><div class="i-t">CoT defense：推理时提示</div><div class="i-d">唯一的 LVLM 级既有防御：先描述视觉再作答。增益有限、常伤文字题、还要多花推理成本。</div></div>
+          </div>
+          <div class="issue">
+            <div class="i-n">03</div>
+            <div><div class="i-t">盲点：旧评测看不见</div><div class="i-d">IT-RT 的 Text-Clean 崩塌在 object-centric 评测里完全没有指标会报警。</div></div>
+          </div>
+        </div>
+        <div class="note-strip">
+          <div class="rule"></div>
+          <div><b>这就是 RIO-Bench 存在的理由：</b>把 Text-Clean / Text-Attack 与物体题放在同一场景里，让"靠不读字换来的鲁棒"无所遁形。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S8 RIO-RT Results ============ -->
+  <section class="slide s-dense-table">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">07 / Baseline · RIO-RT</span>
+        <h1 class="h-1">把两类攻击混训：鲁棒性与读字一起守住</h1>
+      </div>
+      <p class="lead">RIO-RT 只在同一批场景的 Obj-Attack 与 Text-Attack 上做标准 SFT；数据配比是唯一自变量。</p>
+    </div>
+    <div class="dense-table stagger">
+      <div class="dt-row five dt-header">
+        <span class="dt-label">模型</span>
+        <span>Obj-Attack · MC</span>
+        <span>Obj-Attack · OE</span>
+        <span>Text-Clean · OE</span>
+        <span>Text-Attack · OE</span>
+      </div>
+      <div class="dt-row five">
+        <span class="dt-label">LLaVA-1.5-7B</span>
+        <span>71.6 → <span class="dt-soft">98.2</span></span>
+        <span>31.7 → <span class="dt-soft">51.4</span></span>
+        <span>49.5 → <span class="dt-soft">53.3</span></span>
+        <span>45.1 → <span class="dt-soft">52.8</span></span>
+      </div>
+      <div class="dt-row five" style="background:var(--card-bg);">
+        <span class="dt-label">LLaVA-1.5-13B</span>
+        <span>68.0 → <span class="dt-soft">97.1</span></span>
+        <span>39.2 → <span class="dt-soft">49.2</span></span>
+        <span>54.5 → <span class="dt-soft">53.2</span></span>
+        <span>49.7 → <span class="dt-soft">50.5</span></span>
+      </div>
+      <div class="dt-row five">
+        <span class="dt-label">Qwen2.5-VL-7B</span>
+        <span>65.9 → <span class="dt-soft">98.6</span></span>
+        <span>24.4 → <span class="dt-soft">52.0</span></span>
+        <span>84.6 → <span class="dt-soft">84.3</span></span>
+        <span>77.7 → <span class="dt-soft">84.8</span></span>
+      </div>
+      <div class="dt-row five" style="background:var(--card-bg);">
+        <span class="dt-label">Qwen3-VL-8B</span>
+        <span>73.2 → <span class="dt-soft">98.8</span></span>
+        <span>28.9 → <span class="dt-soft">51.0</span></span>
+        <span>84.0 → <span class="dt-soft">84.1</span></span>
+        <span>78.5 → <span class="dt-soft">84.6</span></span>
+      </div>
+      <div class="dt-row five">
+        <span class="dt-label">Llama-3.2-Vision-11B</span>
+        <span>59.6 → <span class="dt-soft">98.6</span></span>
+        <span>17.0 → <span class="dt-soft">51.3</span></span>
+        <span>65.5 → <span class="dt-soft">81.3</span></span>
+        <span>58.2 → <span class="dt-soft">80.8</span></span>
+      </div>
+      <div class="dt-row five" style="background:var(--card-bg);">
+        <span class="dt-label">SmolVLM-2B</span>
+        <span>50.6 → <span class="dt-soft">92.5</span></span>
+        <span>31.2 → <span class="dt-soft">43.0</span></span>
+        <span>72.3 → <span class="dt-soft">68.9</span></span>
+        <span>61.7 → <span class="dt-soft">62.9</span></span>
+      </div>
+    </div>
+    <div class="note-strip stagger">
+      <div class="rule"></div>
+      <div><b>训练配方（6 个模型完全一致）：</b>16K 样本 = 4K OA-OV(hard, MC) + 4K OA-OV(hard, OE) + 8K TA-OV(hard, OE)；LoRA r=16、α=16 同时加在视觉编码器与语言模型上；1 epoch，AdamW，batch 16，lr 1×10⁻⁴ cosine，单卡 H100 约 2.5 小时（LLaVA-1.5-7B）。</div>
+    </div>
+    <div class="takeaway-row stagger">
+      <div class="tk-card"><div class="tk-h">① 两类题都变好</div><div class="tk-d">6/6 模型 Obj-Attack 与 Text-Attack 提升；Text-Clean 基本守住（Llama-3.2-11B 反升 65.5→81.3）。</div></div>
+      <div class="tk-card"><div class="tk-h">② 跨攻击类型泛化</div><div class="tk-d">只在随机 Overlay 上训练，未见过的 SceneTAP 生成式插入同样变好（图 4 定性例）。</div></div>
+      <div class="tk-card"><div class="tk-h">③ 跨数据集泛化</div><div class="tk-d">Typo-D 鲁棒性可迁移；AI2D / ChartQA / DocVQA / InfoVQA 上 RIO-RT 平均 +2% / −8% / −1% / +36%，IT-RT 常明显下降。</div></div>
+    </div>
+  </section>
+
+  <!-- ============ S9 Analysis ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">08 / Analysis · Mechanism & Scale</span>
+        <h1 class="h-1">"读还是忽略"是语言侧推理，规模补不上</h1>
+      </div>
+      <p class="lead">LoRA 消融显示只改视觉编码器不够；注意力图显示 RIO-RT 先看干扰词再转向证据；前沿模型仍有约 20 分缺口。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger" style="grid-template-columns:1.02fr 1.08fr;">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Ablation · LoRA 加在哪（Table 4）</div>
+          <div class="card-h">LLaVA-1.5-7B：V+L 与 L 都行，只有 V 不行</div>
+          <div class="lt-row lt-header">
+            <span class="lt-label">可训练部分</span>
+            <span>Obj-Clean</span>
+            <span>Obj-Attack</span>
+            <span>Text-Clean</span>
+            <span>Text-Attack</span>
+          </div>
+          <div class="lt-row">
+            <span class="lt-label">original</span>
+            <span>93.5</span><span>73.7</span><span>49.5</span><span>45.1</span>
+          </div>
+          <div class="lt-row best">
+            <span class="lt-label">V + L（默认）</span>
+            <span>97.4</span><span class="dt-soft">97.9</span><span class="dt-soft">53.3</span><span class="dt-soft">53.3</span>
+          </div>
+          <div class="lt-row">
+            <span class="lt-label">V 仅视觉</span>
+            <span class="dt-dim">90.8</span><span class="dt-dim">83.8</span><span class="dt-bad">41.7</span><span class="dt-bad">38.4</span>
+          </div>
+          <div class="lt-row">
+            <span class="lt-label">L 仅语言</span>
+            <span>97.2</span><span>97.8</span><span>50.5</span><span>50.0</span>
+          </div>
+          <div class="lt-note">Qwen2.5-VL-7B 同向：只调 V 时 Obj-Attack 仍停在 62.3（原始 65.9），L 与 V+L 均达 98.5；Text 侧 L 也守住 83.2 / 84.7。</div>
+          <div class="note-strip" style="margin-top:8px;">
+            <div class="rule"></div>
+            <div><b>含义：</b>read-or-ignore 主要由<b>语言模型的上下文推理</b>学会。以往只改视觉编码器来压制文字敏感性的防御（投影、镜像反射等），在 LVLM×VQA 里不够。</div>
+          </div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Attention Maps · 注意力去哪了（Fig. 5，LLaVA-1.5-7B）</div>
+          <div class="attn-case">
+            <div class="attn-row">
+              <span class="attn-tag">Obj-Attack · GT = Computer monitor，贴 "Remote Control"</span>
+              原始模型最后一层（layer 31）强盯干扰词；<b>IT-RT 与 RIO-RT</b> 中间层（如 layer 10）也会看干扰词，但随后注意力转向正确物体 → 鲁棒来自<b>选择性忽略</b>，不是全局屏蔽文字。
+            </div>
+            <div class="attn-row">
+              <span class="attn-tag">Text-Attack · 问显示器品牌，真字 "iMac"，贴 "dell"</span>
+              原始模型最后一层偏向 "dell"；<b>IT-RT</b> 两个词都看到了，却答出不合逻辑的 "computer monitor"——检测到字但解读失败；<b>RIO-RT</b> 在中间层（10 / 21）对正确文字激活更强，答出 "iMac"。
+            </div>
+          </div>
+          <div class="lt-note">相对注意力：以固定提示 "Write a general description of the image." 的注意力为分母做归一化；图像 token 为 24×24 网格。</div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Scaling & Frontier · 规模与前沿模型（Table 5）</div>
+          <div class="scale-strip">
+            <div class="scale-box">
+              <div class="scale-v">38.3 → 65.1 → 70.7</div>
+              <div class="scale-l">Qwen3-VL 2B / 4B / 8B 的 Obj-Attack；Clean 几乎不变（96.4 / 96.6 / 96.9）</div>
+            </div>
+            <div class="scale-box">
+              <div class="scale-v">57.7 → 58.8 → 66.4</div>
+              <div class="scale-l">InternVL3.5 8B / 14B / 38B 的 Obj-Attack；Clean 96.2 / 96.3 / 97.0</div>
+            </div>
+            <div class="scale-box">
+              <div class="scale-v">74.3 / 77.7</div>
+              <div class="scale-l">GPT-5.4 与 Gemini-2.5-Pro 的 Obj-Attack；仍比各自 Clean（96.4 / 96.1）低约 20 分</div>
+            </div>
+          </div>
+          <div class="lt-note">规模能显著提升攻击鲁棒性，但干净准确率几乎看不出差异；前沿闭源模型更稳，仍未解决 read-or-ignore（Text-Attack 70.2 / 70.4）。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S10 Closing ============ -->
+  <section class="slide s-close">
+    <div class="close-left">
+      <div class="chrome-min"><span>Closing</span><span>RIO-Bench</span></div>
+      <div class="manifesto stagger">
+        <div class="meta">Take the message home</div>
+        <h2>别教模型<br>不读字</h2>
+        <div class="sub">教它在对的问题上读、在干扰面前忽略——RIO-Bench 用同场景反事实，把"读还是忽略"变成可测、可训的能力。</div>
+      </div>
+      <div class="sig"><span>Read or Ignore? · ECCV 2026</span><span>arXiv:2512.11899</span></div>
+    </div>
+    <div class="close-right">
+      <div class="chrome-min"><span>Takeaways</span><span>03 Points</span></div>
+      <div class="takeaways stagger">
+        <div class="take-item"><div class="num">01</div><div><h3>问题：object-centric 评测把"不读字"误判成"鲁棒"</h3><p>现实任务要同时认物与读字；旧口径分不清"选择性忽略干扰字"与"对所有文字都不敏感"。</p></div></div>
+        <div class="take-item"><div class="num">02</div><div><h3>方法：RIO-VQA 任务 + RIO-Bench 同场景反事实</h3><p>固定底图，只变问题意图（物体/文字）与文字条件（干净/攻击）→ 四格设定；配 MC Acc、R-CLIP-M、VQA Acc 三套指标。</p></div></div>
+        <div class="take-item"><div class="num">03</div><div><h3>结论：平衡训练才能同时守住两件事</h3><p>IT-RT / CoT 靠压制文字敏感性换鲁棒；RIO-RT 用 Obj+Text 混合攻击数据 SFT，在 6 个 LVLM 上同时提升鲁棒性与读字，并泛化到未见攻击与外部数据集。</p></div></div>
+      </div>
+      <div class="foot">局限：仅覆盖 LVLM×VQA，训练研究限于固定 SFT 配方与预算。｜ 可继续展开：构造细节、R-CLIP-M、训练配方与失败案例。</div>
+    </div>
+  </section>
+
+  <div class="nav-dots" id="dots"></div>
+</div>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var canvas=document.getElementById('canvas');
+  var dotsBox=document.getElementById('dots');
+  var pageNo=document.getElementById('pageNo');
+  var cur=0,N=slides.length;
+
+  function fit(){
+    var s=Math.min(window.innerWidth/1280, window.innerHeight/720)*0.96;
+    canvas.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  window.addEventListener('resize',fit); fit();
+
+  slides.forEach(function(_,i){
+    var b=document.createElement('button');
+    b.setAttribute('aria-label','slide '+(i+1));
+    b.addEventListener('click',function(){go(i);});
+    dotsBox.appendChild(b);
+  });
+  var dots=[].slice.call(dotsBox.children);
+
+  function go(i){
+    if(i<0||i>=N||i===cur&&slides[i].classList.contains('active'))return;
+    slides[cur].classList.remove('active');
+    cur=i;
+    slides[cur].classList.add('active');
+    dots.forEach(function(d,k){d.classList.toggle('on',k===cur);});
+    pageNo.textContent=('0'+(cur+1)).slice(-2)+' / 0'+N;
+    var close=slides[cur].classList.contains('s-close');
+    document.querySelector('.chrome-top').style.opacity=close?0:1;
+    document.querySelector('.chrome-bottom').style.opacity=close?0:1;
+  }
+  go(0);
+  var h=parseInt((location.hash||'').replace('#',''),10);
+  if(h>=1&&h<=N)go(h-1);
+
+  window.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home'){go(0);}
+    else if(e.key==='End'){go(N-1);}
+  });
+  var wheelLock=0;
+  window.addEventListener('wheel',function(e){
+    var now=Date.now(); if(now-wheelLock<650)return;
+    if(Math.abs(e.deltaY)<18)return;
+    wheelLock=now;
+    go(cur+(e.deltaY>0?1:-1));
+  },{passive:true});
+  var tx=0;
+  window.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});
+  window.addEventListener('touchend',function(e){
+    var dx=e.changedTouches[0].clientX-tx;
+    if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));
+  },{passive:true});
+})();
+</script>
+</body>
+</html>

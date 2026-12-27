@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amicable Aid · 反向扰动 · 论文汇报</title>
+<style>
+/* ============ Anthropic Style Tokens ============ */
+:root{
+  --ink:#141413; --ink-mid:#3d3d3a;
+  --canvas-bg:#f0eee6; --card-bg:#faf9f5;
+  --manilla:#f5e3c7; --oat:#e3dacc;
+  --stone:#cccbc8; --cloud:#b0aea5; --cloud-dark:#87867f;
+  --clay:#d97757; --clay-deep:#c6613f;
+  --line:#cccbc8;
+  --serif:ui-serif,Georgia,"Songti SC","Noto Serif SC","Source Han Serif SC","Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --pad-x:72px; --pad-y:56px;
+  --radius:24px; --radius-sm:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{background:#d8d5ca;font-family:var(--serif);color:var(--ink);overflow:hidden;}
+
+/* ============ Canvas ============ */
+#canvas{
+  position:fixed;top:50%;left:50%;
+  width:1280px;height:720px;
+  transform:translate(-50%,-50%) scale(1);
+  background:var(--canvas-bg);
+  box-shadow:0 10px 60px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.10);
+  overflow:hidden;
+}
+
+/* ============ Chrome ============ */
+.chrome-top,.chrome-bottom{
+  position:absolute;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 var(--pad-x);height:40px;
+  font-family:var(--sans);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--cloud-dark);
+  pointer-events:none;transition:opacity .3s;
+}
+.chrome-top{top:14px;}
+.chrome-bottom{bottom:14px;}
+.chrome-top strong,.chrome-bottom strong{font-weight:600;color:var(--ink-mid);}
+
+/* ============ Slides ============ */
+.slide{
+  position:absolute;inset:0;
+  display:grid;
+  padding:var(--pad-y) var(--pad-x);
+  opacity:0;visibility:hidden;
+  transition:opacity .5s cubic-bezier(.2,.7,.2,1),visibility .5s;
+}
+.slide.active{opacity:1;visibility:visible;}
+.slide.active .stagger>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both;}
+.slide.active .stagger>*:nth-child(1){animation-delay:.05s}
+.slide.active .stagger>*:nth-child(2){animation-delay:.15s}
+.slide.active .stagger>*:nth-child(3){animation-delay:.25s}
+.slide.active .stagger>*:nth-child(4){animation-delay:.35s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ============ Type ============ */
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cloud-dark);}
+.h-1{font-family:var(--serif);font-size:42px;line-height:1.12;font-weight:600;color:var(--ink);letter-spacing:-.01em;}
+.lead{font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--ink-mid);}
+.accent{color:var(--clay-deep);}
+.mono{font-family:var(--mono);}
+
+/* ============ Shared ============ */
+.card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;}
+.card.tight{padding:14px 18px;}
+.free-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.free-head .h-1{font-size:42px;line-height:1.1;margin-top:12px;}
+.free-head .lead{max-width:52ch;font-size:14.5px;align-self:end;}
+.s-free-single,.s-free-dual{grid-template-rows:auto auto;gap:20px;height:100%;align-content:center;}
+.free-body{display:flex;flex-direction:column;gap:14px;overflow:hidden;}
+.free-body.free-cols-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch;overflow:hidden;}
+.free-col{display:flex;flex-direction:column;gap:14px;min-height:0;}
+.free-col>.card{flex:1;}
+.card-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:8px;}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25;margin:0 2px;}
+.frac .num{border-bottom:1px solid var(--ink);padding:0 3px 1px;}
+.frac .den{padding:1px 3px 0;}
+.note-strip{display:flex;gap:14px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--ink-mid);background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;}
+.note-strip .rule{width:3px;align-self:stretch;background:var(--clay);border-radius:2px;flex:none;}
+.note-strip b{color:var(--ink);}
+
+/* ============ S1 Cover ============ */
+.s-cover{grid-template-rows:auto 1fr auto;gap:0;}
+.cover-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);padding-bottom:22px;border-bottom:1px solid var(--line);}
+.cover-center{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:12px 0;}
+.cover-eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:18px;}
+.cover-title{font-family:var(--serif);font-size:76px;line-height:1.02;font-weight:600;color:var(--ink);letter-spacing:-.015em;max-width:1020px;}
+.cover-title .dot{color:var(--clay);}
+.cover-en{margin-top:18px;font-family:var(--sans);font-size:16px;line-height:1.5;color:var(--ink-mid);max-width:78ch;}
+.cover-sub{margin-top:14px;font-size:22px;font-weight:600;color:var(--ink);letter-spacing:.02em;}
+.cover-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;padding-top:20px;border-top:1px solid var(--line);}
+.cover-meta-tag{font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);}
+.cover-meta-val{font-family:var(--sans);font-size:15px;font-weight:600;color:var(--ink);margin-top:6px;line-height:1.4;}
+
+/* ============ S2 Core Idea ============ */
+.flip-grid{display:grid;grid-template-columns:1fr 58px 1fr;align-items:stretch;}
+.flip-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:15px 20px;}
+.flip-card.aid{background:var(--manilla);border-color:var(--clay);}
+.fc-tag{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--clay-deep);}
+.fc-h{font-family:var(--sans);font-size:16px;font-weight:700;color:var(--ink);margin-top:4px;}
+.fc-formula{font-family:var(--serif);font-size:20px;line-height:1.5;color:var(--ink);margin:8px 0 5px;}
+.fc-d{font-size:12.5px;line-height:1.55;color:var(--ink-mid);}
+.fc-d b{color:var(--ink);}
+.flip-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+.flip-mid .arrow{font-family:var(--mono);font-size:22px;color:var(--clay-deep);}
+.flip-mid .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--cloud-dark);}
+.flip-bottom{display:grid;grid-template-columns:1.06fr 1fr;gap:14px;}
+.mini-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 15px;}
+.mini-cap{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:5px;}
+.mini-t{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.mini-d{font-size:11.5px;line-height:1.55;color:var(--ink-mid);margin-top:3px;}
+.mini-d b{color:var(--ink);}
+.signflip{display:grid;grid-template-columns:1fr 26px 1fr;align-items:center;gap:4px;margin-top:8px;font-family:var(--serif);font-size:13.5px;}
+.signflip .sf-arrow{text-align:center;color:var(--clay-deep);font-family:var(--mono);}
+.sf-box{background:var(--canvas-bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;text-align:center;color:var(--ink);}
+.sf-box.aid{background:var(--manilla);border-color:var(--clay);}
+.sym-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;margin-top:2px;}
+.sym{display:grid;grid-template-columns:40px 1fr;gap:6px;font-size:11.5px;line-height:1.5;color:var(--ink-mid);}
+.sym b{font-family:var(--mono);font-size:11.5px;color:var(--clay-deep);font-weight:600;}
+
+/* ============ S3 Method ============ */
+.eq-item{padding:8px 0;border-bottom:1px dashed var(--line);}
+.eq-item:last-child{border-bottom:none;padding-bottom:0;}
+.eq-tag{font-family:var(--sans);font-size:12px;font-weight:700;color:var(--ink);}
+.eq-tag span{font-family:var(--mono);font-size:10px;color:var(--clay-deep);font-weight:400;margin-left:6px;letter-spacing:.06em;}
+.eq-f{font-family:var(--serif);font-size:16px;line-height:1.65;color:var(--ink);margin-top:4px;}
+.eq-f.big{font-size:19px;}
+.eq-n{font-size:11px;line-height:1.5;color:var(--cloud-dark);margin-top:2px;}
+.eq-steps{font-family:var(--serif);font-size:13.5px;line-height:1.85;color:var(--ink);margin-top:3px;}
+.bullet-list{display:flex;flex-direction:column;gap:5px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line);}
+.bullet{display:grid;grid-template-columns:10px 1fr;gap:8px;font-size:11.5px;line-height:1.55;color:var(--ink-mid);}
+.bullet i{display:block;width:5px;height:5px;border-radius:50%;background:var(--clay);margin-top:6px;}
+.bullet b{color:var(--ink);}
+.ws-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:13px 18px;}
+.ws-card.strong{background:var(--manilla);border-color:var(--clay);}
+.ws-head{display:flex;align-items:baseline;justify-content:space-between;}
+.ws-name{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--ink);}
+.ws-eps{font-family:var(--mono);font-size:12px;color:var(--clay-deep);}
+.ws-d{font-size:12px;line-height:1.55;color:var(--ink-mid);margin-top:4px;}
+.ws-d b{color:var(--ink);}
+.ws-stats{display:flex;gap:8px;margin-top:8px;}
+.ws-stat{flex:1;background:var(--canvas-bg);border-radius:6px;padding:5px 8px;}
+.ws-card.strong .ws-stat{background:var(--card-bg);}
+.ws-stat .k{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--cloud-dark);}
+.ws-stat .v{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);margin-top:1px;}
+
+/* ============ S4 Results ============ */
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.res-panel{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px 8px;}
+.res-title{font-family:var(--sans);font-size:13px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline;}
+.res-title span{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--cloud-dark);font-weight:400;}
+.res-table{display:grid;grid-template-columns:102px 1fr 1fr 1fr;margin-top:7px;}
+.res-h{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-mid);padding:4px 4px;text-align:center;border-bottom:1px solid var(--ink-mid);}
+.res-cell{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line);}
+.res-cell.last{border-bottom:none;}
+.res-cell.weak{background:var(--manilla);}
+.res-cell.weak .res-acc{color:var(--clay-deep);}
+.res-m{font-family:var(--sans);font-size:12px;font-weight:600;color:var(--ink);text-align:left;display:flex;align-items:center;border-bottom:1px solid var(--line);}
+.res-m.last{border-bottom:none;}
+.res-acc{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--ink);line-height:1.15;}
+.res-conf{font-family:var(--mono);font-size:10px;color:var(--cloud-dark);margin-top:2px;}
+.takeaway-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.tk-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 14px;}
+.tk-card .tk-h{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.tk-card .tk-d{font-size:11.5px;line-height:1.5;color:var(--ink-mid);margin-top:3px;}
+.tk-card .tk-d b{color:var(--clay-deep);}
+
+/* ============ S5 Mechanism ============ */
+.fig-box{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:6px 8px;}
+.fig-box svg{width:100%;height:auto;display:block;}
+.svg-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:7px;font-size:11px;color:var(--ink-mid);}
+.svg-legend span{display:inline-flex;align-items:center;gap:5px;}
+.sw{display:inline-block;width:18px;border-top:2.5px solid var(--clay);}
+.sw.dash{border-top:2px dashed var(--ink);}
+.sw.region{width:14px;height:10px;border:none;background:var(--oat);border-radius:2px;}
+.fig-cap{font-size:11.5px;line-height:1.55;color:var(--ink-mid);margin-top:8px;}
+.fig-cap b{color:var(--ink);}
+.concept-list{display:flex;flex-direction:column;gap:6px;}
+.concept{display:grid;grid-template-columns:62px 1fr;gap:10px;font-size:12px;line-height:1.55;color:var(--ink-mid);}
+.concept b{font-family:var(--sans);font-size:11.5px;color:var(--clay-deep);font-weight:700;padding-top:1px;}
+.concept em{font-style:normal;color:var(--ink);}
+
+/* ============ S6 Universal ============ */
+.uni-list{display:flex;flex-direction:column;gap:6px;}
+.uni-row{display:grid;grid-template-columns:96px 1fr;gap:10px;font-size:12px;line-height:1.55;color:var(--ink-mid);}
+.uni-row b{font-family:var(--sans);font-size:11.5px;color:var(--ink);font-weight:700;padding-top:1px;}
+.uni-row .hot{color:var(--clay-deep);}
+
+/* ============ S7 PCA ============ */
+.algo-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+.algo-step{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 12px;}
+.algo-step .as-n{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--clay-deep);}
+.algo-step .as-t{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);margin-top:2px;}
+.algo-step .as-f{font-family:var(--serif);font-size:12px;line-height:1.6;color:var(--ink);margin-top:4px;}
+.algo-step .as-d{font-size:10.5px;line-height:1.5;color:var(--cloud-dark);margin-top:3px;}
+.geo-wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;}
+
+/* ============ S8 Chart ============ */
+.chart3-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:13px 16px;display:flex;flex-direction:column;gap:6px;min-height:0;}
+.chart3-card svg{width:100%;height:auto;display:block;}
+.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--ink-mid);}
+.chart-legend span{display:inline-flex;align-items:center;gap:5px;}
+.chart-legend i{display:inline-block;width:16px;border-top:2.5px solid;}
+
+/* ============ S9 Critique ============ */
+.crit-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.crit-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 15px;}
+.crit-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--clay-deep);}
+.crit-h{font-family:var(--sans);font-size:13.5px;font-weight:700;color:var(--ink);margin-top:3px;}
+.crit-d{font-size:12px;line-height:1.58;color:var(--ink-mid);margin-top:4px;}
+.crit-d b{color:var(--ink);}
+
+/* ============ S10 Closing ============ */
+.s-close{grid-template-columns:1fr 1fr;padding:0;}
+.close-left{background:var(--ink);color:var(--card-bg);padding:28px 46px 28px 77px;display:flex;flex-direction:column;justify-content:space-between;}
+.close-right{background:var(--canvas-bg);padding:28px 77px 28px 46px;display:flex;flex-direction:column;justify-content:space-between;}
+.chrome-min{display:flex;justify-content:space-between;font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud);}
+.close-right .chrome-min{color:var(--cloud-dark);}
+.manifesto h2{font-family:var(--serif);font-size:74px;font-weight:600;line-height:1.04;color:var(--card-bg);letter-spacing:.01em;}
+.manifesto .meta{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);margin-bottom:18px;}
+.manifesto .sub{font-size:15px;margin-top:16px;color:var(--cloud);line-height:1.6;}
+.sig{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--cloud);margin-bottom:24px;}
+.takeaways{display:flex;flex-direction:column;justify-content:center;flex:1;}
+.take-item{display:grid;grid-template-columns:auto 1fr;gap:22px;padding:17px 0;border-bottom:1px solid var(--line);}
+.take-item:last-child{border-bottom:none;}
+.take-item .num{font-family:var(--serif);font-size:42px;font-weight:400;color:var(--cloud-dark);line-height:1;}
+.take-item h3{font-family:var(--sans);font-size:18px;font-weight:700;color:var(--ink);margin-bottom:5px;}
+.take-item p{font-size:13px;color:var(--ink-mid);line-height:1.6;}
+.foot{font-family:var(--sans);font-size:12px;color:var(--ink);border-top:1px solid var(--line);padding-top:14px;margin-bottom:24px;}
+
+/* ============ Nav Dots ============ */
+.nav-dots{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:60;}
+.nav-dots button{width:8px;height:8px;border-radius:50%;border:none;background:var(--stone);cursor:pointer;padding:0;transition:background .3s,transform .3s;}
+.nav-dots button.on{background:var(--clay);transform:scale(1.25);}
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <div class="chrome-top">
+    <span><strong>Amicable Aid</strong> · Perturbing Images to Improve Classification</span>
+    <span>ICASSP 2023 · 论文汇报</span>
+  </div>
+  <div class="chrome-bottom">
+    <span>反向扰动 · 弱 aid / 强 aid / 通用 aid</span>
+    <span id="pageNo">01 / 10</span>
+  </div>
+
+  <!-- ============ S1 Cover ============ -->
+  <section class="slide s-cover active">
+    <div class="cover-top">
+      <span>Paper Briefing · 论文汇报</span>
+      <span>ICASSP 2023</span>
+    </div>
+    <div class="cover-center stagger">
+      <div class="cover-eyebrow">Amicable Aid · 反向扰动</div>
+      <h1 class="cover-title">把对抗扰动反过来用<span class="dot">.</span></h1>
+      <p class="cover-en">Amicable Aid: Perturbing Images to Improve Classification Performance<br>Juyeop Kim · Jun-Ho Choi · Soobeom Jang · Jong-Seok Lee — Yonsei University</p>
+      <p class="cover-sub">不改模型、只改输入：让错分的图被分对，让对的图更自信</p>
+    </div>
+    <div class="cover-bottom">
+      <div><div class="cover-meta-tag">Venue</div><div class="cover-meta-val">ICASSP 2023</div></div>
+      <div><div class="cover-meta-tag">Authors</div><div class="cover-meta-val">Juyeop Kim 等 4 人</div></div>
+      <div><div class="cover-meta-tag">Affiliation</div><div class="cover-meta-val">Yonsei University</div></div>
+      <div><div class="cover-meta-tag">arXiv</div><div class="cover-meta-val">2112.04720</div></div>
+    </div>
+  </section>
+
+  <!-- ============ S2 Core Idea ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">01 / Core Idea</span>
+        <h1 class="h-1">同一个优化问题，只把 max 换成 min</h1>
+      </div>
+      <p class="lead">对抗攻击与 Amicable Aid 用的是同一套梯度工具，区别只在搜索方向：一个让损失变大，一个让损失变小。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="flip-grid">
+        <div class="flip-card">
+          <div class="fc-tag">Adversarial Attack · 对抗攻击</div>
+          <div class="fc-h">让模型“更不像”真实类别</div>
+          <div class="fc-formula">max<sub>δ</sub> J(x + δ, y, θ)　s.t.　‖δ‖<sub>∞</sub> ≤ ε</div>
+          <div class="fc-d">沿 <b>+sign(∇<sub>x</sub>J)</b> 走，增大真实类别的损失 → 预测变错，或置信度下降。</div>
+        </div>
+        <div class="flip-mid">
+          <div class="arrow">⇄</div>
+          <div class="lbl">方向相反</div>
+        </div>
+        <div class="flip-card aid">
+          <div class="fc-tag">Amicable Aid · 善意扰动（本文）</div>
+          <div class="fc-h">让模型“更像”真实类别</div>
+          <div class="fc-formula">min<sub>δ</sub> J(x + δ, y, θ)　s.t.　‖δ‖<sub>∞</sub> ≤ ε</div>
+          <div class="fc-d">沿 <b>−sign(∇<sub>x</sub>J)</b> 走，减小真实类别的损失 → 置信度升到 1，甚至把错分改对。</div>
+        </div>
+      </div>
+      <div class="flip-bottom">
+        <div class="mini-card">
+          <div class="mini-cap">Definition · 只反转“两个要素”里的一个</div>
+          <div class="mini-t">攻击 = 变差（deterioration）+ 不可察觉（inconspicuousness）</div>
+          <div class="mini-d">本文保留“用扰动改输入”的做法，只把目标从“变差”反转为“变好”，并允许扰动大到人眼可见（强 aid）。</div>
+          <div class="signflip">
+            <div class="sf-box">δ<sub>attack</sub> = +ε·sign(∇<sub>x</sub>J)</div>
+            <div class="sf-arrow">⇄</div>
+            <div class="sf-box aid">δ<sub>aid</sub> = −ε·sign(∇<sub>x</sub>J)</div>
+          </div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-cap">Notation · 符号表</div>
+          <div class="sym-grid">
+            <div class="sym"><b>x</b><span>输入图像，像素值 ∈ [0,1]</span></div>
+            <div class="sym"><b>y</b><span>真实类别标签</span></div>
+            <div class="sym"><b>J</b><span>损失函数，默认交叉熵</span></div>
+            <div class="sym"><b>θ</b><span>模型参数，全程固定</span></div>
+            <div class="sym"><b>δ</b><span>加到图像上的扰动</span></div>
+            <div class="sym"><b>ε</b><span>扰动预算：‖δ‖<sub>∞</sub> 的上限</span></div>
+            <div class="sym"><b>∇<sub>x</sub>J</b><span>损失对输入的梯度</span></div>
+            <div class="sym"><b>N</b><span>迭代步数（本文 100）</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S3 Method ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">02 / Method</span>
+        <h1 class="h-1">怎么算：朝 −sign(∇J) 走 N 步，再拉回 ε 球</h1>
+      </div>
+      <p class="lead">与 I-FGSM 完全同构，只是每一步符号取反；ε 决定扰动可不可见，N 决定搜索精细度。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Eq. (1)–(5) · 优化目标与求解</div>
+          <div class="eq-item">
+            <div class="eq-tag">优化问题<span>(1)</span></div>
+            <div class="eq-f big">min<sub>δ</sub> J(x + δ, y, θ)　s.t.　‖δ‖<sub>p</sub> ≤ ε</div>
+            <div class="eq-n">与攻击的唯一差别：min ↔ max。本文取 p = ∞。</div>
+          </div>
+          <div class="eq-item">
+            <div class="eq-tag">单步符号法<span>(2) · 由 FGSM 符号取反</span></div>
+            <div class="eq-f">δ = −ε · sign( ∇<sub>x</sub>J(x, y, θ) )</div>
+            <div class="eq-n">sign 只取方向（±1），步长固定为 ε，保证 ‖δ‖<sub>∞</sub> ≤ ε。</div>
+          </div>
+          <div class="eq-item">
+            <div class="eq-tag">迭代版<span>(3)–(5) · 由 I-FGSM 符号取反</span></div>
+            <div class="eq-steps">
+              x<sub>0</sub> = x<br>
+              x̃<sub>n+1</sub> = clip<sub>[0,1]</sub>( x<sub>n</sub> − <span class="frac"><span class="num">ε</span><span class="den">N</span></span> · sign(∇<sub>x</sub>J(x<sub>n</sub>, y, θ)) )<br>
+              x<sub>n+1</sub> = clip<sub>[−ε,ε]</sub>( x̃<sub>n+1</sub> − x ) + x
+            </div>
+          </div>
+          <div class="bullet-list">
+            <div class="bullet"><i></i><div>每步最多动 <b>ε/N</b>，N 步累计不超过 ε。</div></div>
+            <div class="bullet"><i></i><div>第一个 clip 把像素拉回 <b>[0,1]</b>；第二个 clip 把总扰动限制在 <b>[−ε, ε]</b>。</div></div>
+            <div class="bullet"><i></i><div>clip<sub>a,b</sub>(z) = min(max(z, a), b)。</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="ws-card">
+          <div class="ws-head"><span class="ws-name">Weak aid · 弱 aid</span><span class="ws-eps">ε = 0.05</span></div>
+          <div class="ws-d">扰动<b>不可察觉</b>：总位移不超过像素范围的 5%。单步 0.05/100 = 0.0005，几乎只在梯度方向上“轻推”。</div>
+          <div class="ws-stats">
+            <div class="ws-stat"><div class="k">Per step</div><div class="v">0.0005</div></div>
+            <div class="ws-stat"><div class="k">Total budget</div><div class="v">‖δ‖∞ ≤ 0.05</div></div>
+            <div class="ws-stat"><div class="k">视觉</div><div class="v">不可察觉</div></div>
+          </div>
+        </div>
+        <div class="ws-card strong">
+          <div class="ws-head"><span class="ws-name">Strong aid · 强 aid</span><span class="ws-eps">ε = 10</span></div>
+          <div class="ws-d">扰动<b>明显可见</b>：原图内容被彻底破坏（呈彩色噪声状）。ε 远大于像素范围，真正起作用的是每步上限 ε/N。</div>
+          <div class="ws-stats">
+            <div class="ws-stat"><div class="k">Per step</div><div class="v">0.1</div></div>
+            <div class="ws-stat"><div class="k">占像素范围</div><div class="v">约 10% / 步</div></div>
+            <div class="ws-stat"><div class="k">视觉</div><div class="v">原内容被毁</div></div>
+          </div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-cap">Setup · 实验设置</div>
+          <div class="mini-d"><b>模型：</b>VGG16、ResNet50、MobileNetV2（ImageNet 用 PyTorch 预训练；CIFAR-100 用 SGD 训练 200 epoch）。<br><b>数据：</b>CIFAR-100 测试集、ImageNet 验证集。<b>迭代：</b>N = 100。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S4 Results ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">03 / Results</span>
+        <h1 class="h-1">弱扰动 6/6 满分，强扰动毁图仍高分</h1>
+      </div>
+      <p class="lead">括号内是真实类别的平均置信度。弱 aid 的 100% 是"给定真实标签 y、在 ε=0.05 邻域内"的可达上界，不是可部署的分类器增益。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="res-grid">
+        <div class="res-panel">
+          <div class="res-title">CIFAR-100 · 测试集<span>Table 1</span></div>
+          <div class="res-table">
+            <div class="res-h" style="text-align:left;">模型</div>
+            <div class="res-h">Original</div>
+            <div class="res-h">Weak aid</div>
+            <div class="res-h">Strong aid</div>
+            <div class="res-m">VGG16</div>
+            <div class="res-cell"><div class="res-acc">72.30%</div><div class="res-conf">(.7090)</div></div>
+            <div class="res-cell weak"><div class="res-acc">100.0%</div><div class="res-conf">(1.000)</div></div>
+            <div class="res-cell"><div class="res-acc">98.37%</div><div class="res-conf">(.9767)</div></div>
+            <div class="res-m">ResNet50</div>
+            <div class="res-cell"><div class="res-acc">78.79%</div><div class="res-conf">(.7575)</div></div>
+            <div class="res-cell weak"><div class="res-acc">100.0%</div><div class="res-conf">(1.000)</div></div>
+            <div class="res-cell"><div class="res-acc">97.45%</div><div class="res-conf">(.9677)</div></div>
+            <div class="res-m last">MobileNetV2</div>
+            <div class="res-cell last"><div class="res-acc">68.89%</div><div class="res-conf">(.6182)</div></div>
+            <div class="res-cell weak last"><div class="res-acc">100.0%</div><div class="res-conf">(1.000)</div></div>
+            <div class="res-cell last"><div class="res-acc">99.48%</div><div class="res-conf">(.9800)</div></div>
+          </div>
+        </div>
+        <div class="res-panel">
+          <div class="res-title">ImageNet · 验证集<span>Table 2</span></div>
+          <div class="res-table">
+            <div class="res-h" style="text-align:left;">模型</div>
+            <div class="res-h">Original</div>
+            <div class="res-h">Weak aid</div>
+            <div class="res-h">Strong aid</div>
+            <div class="res-m">VGG16</div>
+            <div class="res-cell"><div class="res-acc">71.59%</div><div class="res-conf">(.6344)</div></div>
+            <div class="res-cell weak"><div class="res-acc">100.0%</div><div class="res-conf">(1.000)</div></div>
+            <div class="res-cell"><div class="res-acc">77.59%</div><div class="res-conf">(.7448)</div></div>
+            <div class="res-m">ResNet50</div>
+            <div class="res-cell"><div class="res-acc">76.15%</div><div class="res-conf">(.6941)</div></div>
+            <div class="res-cell weak"><div class="res-acc">100.0%</div><div class="res-conf">(1.000)</div></div>
+            <div class="res-cell"><div class="res-acc">87.62%</div><div class="res-conf">(.8456)</div></div>
+            <div class="res-m last">MobileNetV2</div>
+            <div class="res-cell last"><div class="res-acc">71.87%</div><div class="res-conf">(.6358)</div></div>
+            <div class="res-cell weak last"><div class="res-acc">100.0%</div><div class="res-conf">(1.000)</div></div>
+            <div class="res-cell last"><div class="res-acc">91.53%</div><div class="res-conf">(.8933)</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="takeaway-row">
+        <div class="tk-card"><div class="tk-h">弱 aid：不可察觉，却已到顶</div><div class="tk-d">6 个设置全部 <b>100.0%</b>，置信度 <b>1.000</b>；原图置信度越低（如 MobileNetV2 .6182），提升空间越大。</div></div>
+        <div class="tk-card"><div class="tk-h">强 aid：原内容被毁仍高分</div><div class="tk-d">CIFAR-100 仍 <b>97.4–99.5%</b>，ImageNet <b>77.6–91.5%</b>；图像对人眼已像噪声，模型仍高置信。</div></div>
+        <div class="tk-card"><div class="tk-h">强 aid 明显更难搜</div><div class="tk-d">ImageNet 上 VGG16 仅 <b>77.59%</b>（原 71.59%）；ε 大意味着每步改动大，迭代搜索更易失败。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S5 Mechanism ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">04 / Mechanism</span>
+        <h1 class="h-1">离开流形，但仍留在决策区域内</h1>
+      </div>
+      <p class="lead">把输入空间画成一张图：自然图像贴着低维流形分布，分类器用决策边界把空间切成“判对”与“判错”两块。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card tight">
+          <div class="card-cap">Fig. 2 · 流形视角的几何示意</div>
+          <div class="fig-box">
+            <svg viewBox="0 0 460 285" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <marker id="arrClay" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#c6613f"/></marker>
+                <marker id="arrDark" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#141413"/></marker>
+              </defs>
+              <!-- decision region -->
+              <polygon points="125,232 400,30 400,232" fill="#e3dacc"/>
+              <!-- manifold -->
+              <line x1="24" y1="232" x2="436" y2="232" stroke="#141413" stroke-width="2.5"/>
+              <text x="436" y="252" text-anchor="end" font-family="sans-serif" font-size="11" fill="#3d3d3a">数据流形（自然图像所在）</text>
+              <!-- decision boundary -->
+              <line x1="95" y1="255" x2="400" y2="30" stroke="#141413" stroke-width="1.5" stroke-dasharray="6 5"/>
+              <text x="396" y="22" text-anchor="end" font-family="sans-serif" font-size="11" fill="#141413">决策边界</text>
+              <text x="312" y="206" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#87867f">决策区域（判对）</text>
+              <!-- arrows -->
+              <line x1="142" y1="228" x2="220" y2="191" stroke="#d97757" stroke-width="2.5" marker-end="url(#arrClay)"/>
+              <line x1="142" y1="228" x2="342" y2="102" stroke="#c6613f" stroke-width="2.8" marker-end="url(#arrClay)"/>
+              <line x1="142" y1="228" x2="116" y2="124" stroke="#141413" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrDark)"/>
+              <!-- points -->
+              <circle cx="142" cy="232" r="4.5" fill="#141413"/>
+              <circle cx="226" cy="188" r="4.5" fill="#d97757"/>
+              <circle cx="348" cy="98" r="4.5" fill="#c6613f"/>
+              <circle cx="112" cy="118" r="4.5" fill="#faf9f5" stroke="#141413" stroke-width="2"/>
+              <!-- labels -->
+              <text x="134" y="250" text-anchor="end" font-family="sans-serif" font-size="12" font-weight="700" fill="#141413">A 原图</text>
+              <text x="236" y="184" font-family="sans-serif" font-size="12" font-weight="700" fill="#c6613f">B 弱 aid</text>
+              <text x="358" y="94" font-family="sans-serif" font-size="12" font-weight="700" fill="#c6613f">C 强 aid</text>
+              <text x="102" y="112" text-anchor="end" font-family="sans-serif" font-size="12" font-weight="700" fill="#141413">D 攻击</text>
+            </svg>
+          </div>
+          <div class="svg-legend">
+            <span><i class="sw"></i>Amicable Aid 的移动</span>
+            <span><i class="sw dash"></i>对抗攻击的移动</span>
+            <span><i class="sw region"></i>判对区域</span>
+          </div>
+          <div class="fig-cap"><b>读图：</b>攻击与 aid 都让图像<b>离开流形</b>；区别在于是否<b>越过决策边界</b>。A→B 是弱 aid（贴着流形），A→C 是强 aid（离流形很远但仍在区域内），A→D 是攻击（越界即判错）。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card tight">
+          <div class="card-cap">Three Concepts · 三个概念</div>
+          <div class="concept-list">
+            <div class="concept"><b>数据流形</b><span>自然图像并不均匀铺满像素空间，而是集中在一个<em>低维曲面</em>附近；噪声、大改动都会让图像离开它。</span></div>
+            <div class="concept"><b>决策区域</b><span>模型判为“正确类别”的全部输入构成的集合（图中阴影）。原图 A 就在其中。</span></div>
+            <div class="concept"><b>决策边界</b><span>两个类别得分相等的分界面（虚线）。跨过它，预测就翻转。</span></div>
+          </div>
+        </div>
+        <div class="card tight">
+          <div class="card-cap">Fig. 3 · 到流形的平均距离（CIFAR-100 · VGG16）</div>
+          <div class="fig-box">
+            <svg viewBox="0 0 400 152" preserveAspectRatio="xMidYMid meet">
+              <line x1="40" y1="125" x2="392" y2="125" stroke="#cccbc8" stroke-width="1"/>
+              <line x1="40" y1="125" x2="40" y2="12" stroke="#cccbc8" stroke-width="1"/>
+              <text x="40" y="140" font-family="monospace" font-size="9" fill="#87867f">0</text>
+              <text x="108" y="140" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">2</text>
+              <text x="176" y="140" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">4</text>
+              <text x="244" y="140" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">6</text>
+              <text x="312" y="140" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">8</text>
+              <text x="380" y="140" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">10</text>
+              <text x="388" y="150" text-anchor="end" font-family="sans-serif" font-size="9" fill="#87867f">ε</text>
+              <text x="46" y="14" font-family="sans-serif" font-size="9" fill="#87867f">平均距离</text>
+              <text x="36" y="128" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">0</text>
+              <text x="36" y="76" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">10</text>
+              <text x="36" y="24" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">20</text>
+              <polyline points="40,122 74,112 108,67 210,28 380,21" fill="none" stroke="#c6613f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="40" cy="122" r="3" fill="#c6613f"/><circle cx="74" cy="112" r="3" fill="#c6613f"/><circle cx="108" cy="67" r="3" fill="#c6613f"/><circle cx="210" cy="28" r="3" fill="#c6613f"/><circle cx="380" cy="21" r="3" fill="#c6613f"/>
+            </svg>
+          </div>
+          <div class="fig-cap">流形未知，用最近邻方法近似。ε 越大，aided 图像离流形越远：<b>弱 aid 几乎贴着流形，强 aid 明显偏离</b> —— 这解释了为何强 aid 在人眼里是噪声。曲线据 Fig. 3 近似重绘。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S6 Universal Aid ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">05 / Universal Aid</span>
+        <h1 class="h-1">一张扰动喂给多张图，难在“同时落在交集里”</h1>
+      </div>
+      <p class="lead">通用攻击只要把每张图推出各自的决策区域；通用 aid 要让每张图被同一个 δ 推动后，仍全部留在各自的判对区域内。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Fig. 4 · 三张图的判对区域叠加（示意）</div>
+          <div class="fig-box">
+            <svg viewBox="0 0 460 262" preserveAspectRatio="xMidYMid meet">
+              <ellipse cx="172" cy="140" rx="104" ry="68" fill="#f5e3c7" fill-opacity=".75" stroke="#d97757" stroke-width="1.5"/>
+              <ellipse cx="256" cy="126" rx="104" ry="68" fill="#e3dacc" fill-opacity=".7" stroke="#87867f" stroke-width="1.5"/>
+              <ellipse cx="214" cy="180" rx="104" ry="68" fill="#f0eee6" fill-opacity=".62" stroke="#c6613f" stroke-width="1.5"/>
+              <!-- intersection hint -->
+              <ellipse cx="214" cy="150" rx="42" ry="26" fill="none" stroke="#141413" stroke-width="1.6" stroke-dasharray="5 4"/>
+              <text x="214" y="154" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#141413">交集</text>
+              <!-- image points -->
+              <circle cx="118" cy="126" r="4" fill="#c6613f"/><text x="118" y="114" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#c6613f">c₁</text>
+              <circle cx="322" cy="108" r="4" fill="#87867f"/><text x="322" y="97" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#3d3d3a">c₂</text>
+              <circle cx="230" cy="226" r="4" fill="#141413"/><text x="230" y="245" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#141413">c₃</text>
+              <text x="20" y="24" font-family="sans-serif" font-size="10.5" fill="#87867f">每个椭圆 = 一张图被判对的区域；同一个 δ 必须把 c₁、c₂、c₃ 同时推进交集</text>
+            </svg>
+          </div>
+          <div class="fig-cap"><b>对照：</b>通用攻击只需让每张图<b>离开</b>自己的区域，可行域是“外面”的大片空间（宽）；通用 aid 的可行域是三块区域的<b>交集</b>（窄）。对原本错分的图，还要先把它们从区域外“拉进来”。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Image-wise vs Universal · 两种设定</div>
+          <div class="uni-list">
+            <div class="uni-row"><b>图像级 aid</b><span>每张图有自己的 δ<sub>i</sub>，各自朝判对区域内部走；成功率见 Table 1/2。</span></div>
+            <div class="uni-row"><b>通用 aid</b><span>所有图共用同一个 δ（image-agnostic），相当于把多张图的梯度取平均后一起下降。</span></div>
+            <div class="uni-row"><b>难点</b><span>同一个方向、同一个幅度，要让多张图<b class="hot">同时</b>留在各自区域内 —— 可行域是交集，比通用攻击难得多。</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Idea · 作者的破局思路</div>
+          <div class="uni-list">
+            <div class="uni-row"><b>几何直觉</b><span>若决策边界与数据流形<b class="hot">正交</b>（垂直），沿流形法向的大幅移动就不会改变“落在边界哪一侧”。</span></div>
+            <div class="uni-row"><b>做法</b><span>不改进搜索算法，而是<b>改训练数据重训模型</b>，让学到的边界垂直于流形（见下页 Algorithm 1）。</span></div>
+            <div class="uni-row"><b>效果</b><span>交集被拓宽，通用 aid 在较大 ε 下仍能把图像留在区域内。</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S7 PCA ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">06 / Perpendicular Boundary</span>
+        <h1 class="h-1">改数据重训：让决策边界垂直于流形</h1>
+      </div>
+      <p class="lead">前 d 个主成分保留图像的真实结构，在随后的 m 个“法向”主成分上加噪并丢弃其余成分，相当于告诉模型：法向方向不要作为分类依据。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="algo-strip">
+        <div class="algo-step">
+          <div class="as-n">STEP 01</div>
+          <div class="as-t">谱分解</div>
+          <div class="as-f">C = Σ<sub>i=1..D</sub> λ<sub>i</sub> v<sub>i</sub>v<sub>i</sub><sup>T</sup></div>
+          <div class="as-d">对训练集协方差 C 分解，λ₁ ≥ λ₂ ≥ … ≥ λ<sub>D</sub></div>
+        </div>
+        <div class="algo-step">
+          <div class="as-n">STEP 02</div>
+          <div class="as-t">投影到 PCA 坐标</div>
+          <div class="as-f">a = V<sup>T</sup>(x − x̄)</div>
+          <div class="as-d">V = [v₁, …, v<sub>D</sub>]，x̄ 为均值图像</div>
+        </div>
+        <div class="algo-step">
+          <div class="as-n">STEP 03</div>
+          <div class="as-t">改写系数 a′</div>
+          <div class="as-f">a′<sub>i</sub> = a<sub>i</sub>（i ≤ d）<br>a′<sub>i</sub> = c√λ<sub>i</sub> ξ<sub>i</sub>（d &lt; i ≤ d+m）<br>a′<sub>i</sub> = 0（其余）</div>
+          <div class="as-d">ξ<sub>i</sub> ~ N(0,1)：在法向维加噪</div>
+        </div>
+        <div class="algo-step">
+          <div class="as-n">STEP 04</div>
+          <div class="as-t">重构图像</div>
+          <div class="as-f">x′ = V a′ + x̄</div>
+          <div class="as-d">得到一批“改了法向分量”的训练图</div>
+        </div>
+        <div class="algo-step">
+          <div class="as-n">STEP 05</div>
+          <div class="as-t">重训模型</div>
+          <div class="as-f">用 {x′} 训练模型 s</div>
+          <div class="as-d">其余训练超参与第 3 节相同</div>
+        </div>
+      </div>
+      <div class="geo-wrap">
+        <div class="card">
+          <div class="card-cap">Fig. 5 · 原始模型 vs PCA 重训模型（几何示意）</div>
+          <div class="fig-box">
+            <svg viewBox="0 0 540 200" preserveAspectRatio="xMidYMid meet">
+              <!-- Panel A -->
+              <text x="16" y="18" font-family="sans-serif" font-size="11" font-weight="700" fill="#141413">Original 模型 · 交集窄</text>
+              <polygon points="48,164 128,76 168,164" fill="#f5e3c7"/>
+              <line x1="14" y1="164" x2="252" y2="164" stroke="#141413" stroke-width="2"/>
+              <line x1="48" y1="164" x2="168" y2="44" stroke="#141413" stroke-width="1.4" stroke-dasharray="5 4"/>
+              <line x1="168" y1="164" x2="118" y2="44" stroke="#141413" stroke-width="1.4" stroke-dasharray="5 4"/>
+              <line x1="108" y1="158" x2="108" y2="120" stroke="#c6613f" stroke-width="2.4"/>
+              <circle cx="108" cy="158" r="3.5" fill="#141413"/>
+              <text x="100" y="140" text-anchor="end" font-family="sans-serif" font-size="10" fill="#c6613f">δ</text>
+              <text x="252" y="180" text-anchor="end" font-family="sans-serif" font-size="10" fill="#87867f">数据流形</text>
+              <!-- Panel B -->
+              <text x="292" y="18" font-family="sans-serif" font-size="11" font-weight="700" fill="#141413">PCA 重训模型 · 交集宽</text>
+              <polygon points="352,164 336,46 428,46 408,164" fill="#f5e3c7"/>
+              <line x1="282" y1="164" x2="530" y2="164" stroke="#141413" stroke-width="2"/>
+              <line x1="352" y1="164" x2="336" y2="46" stroke="#141413" stroke-width="1.4" stroke-dasharray="5 4"/>
+              <line x1="408" y1="164" x2="428" y2="46" stroke="#141413" stroke-width="1.4" stroke-dasharray="5 4"/>
+              <line x1="380" y1="158" x2="382" y2="62" stroke="#c6613f" stroke-width="2.4"/>
+              <circle cx="380" cy="158" r="3.5" fill="#141413"/>
+              <text x="372" y="110" text-anchor="end" font-family="sans-serif" font-size="10" fill="#c6613f">δ</text>
+              <text x="530" y="180" text-anchor="end" font-family="sans-serif" font-size="10" fill="#87867f">数据流形</text>
+            </svg>
+          </div>
+          <div class="fig-cap"><b>读图：</b>两块阴影是两张图各自判对区域的交集。左：边界与流形斜交，交集向上迅速收窄，通用 δ 走不远；右：边界近乎垂直于流形，交集变宽，δ 能走很远仍留在里面。</div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Hyperparameters · 超参与读法</div>
+          <div class="concept-list">
+            <div class="concept"><b>d</b><span>保留的主成分数，取 500 / 800 / 1000（记作 PCA500 / 800 / 1000）：保留图像的真实结构。</span></div>
+            <div class="concept"><b>m</b><span>加噪的法向维数，取 10：这几维方差小，对应流形法向。</span></div>
+            <div class="concept"><b>c</b><span>噪声尺度，取 10：与 √λ<sub>i</sub> 相乘，使噪声量级与真实系数匹配。</span></div>
+            <div class="concept"><b>为什么</b><span>训练时见到“法向被随机扰动、类别不变”的样本，模型就不再把法向当分类依据 → 边界趋向垂直于流形。</span></div>
+            <div class="concept"><b>输入/输出</b><span>输入：训练图像 X、协方差 C、标签 Y、均值 x̄；输出：用 {x′} 重训得到的模型 s。</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S8 Universal Results ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">07 / Universal Results</span>
+        <h1 class="h-1">垂直边界让通用 aid 在大 ε 下明显更有效</h1>
+      </div>
+      <p class="lead">CIFAR-100 测试集各取 1000 张图组成 correct / incorrect / mix；为每组找同一个 δ，再作用回这组图。ResNet50，m = c = 10。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="chart3-card">
+          <div class="card-cap" style="margin-bottom:0;">Fig. 6 · 通用 aid 后准确率 vs ε（近似重绘）</div>
+          <div class="chart-legend">
+            <span><i style="border-color:#141413;"></i>Original</span>
+            <span><i style="border-color:#b0aea5;"></i>PCA500</span>
+            <span><i style="border-color:#d97757;"></i>PCA800</span>
+            <span><i style="border-color:#c6613f;"></i>PCA1000</span>
+          </div>
+          <svg viewBox="0 0 570 196" preserveAspectRatio="xMidYMid meet">
+            <!-- Panel (a) correct -->
+            <line x1="30" y1="150" x2="186" y2="150" stroke="#cccbc8" stroke-width="1"/>
+            <line x1="30" y1="150" x2="30" y2="14" stroke="#cccbc8" stroke-width="1"/>
+            <text x="30" y="164" text-anchor="middle" font-family="monospace" font-size="8.5" fill="#87867f">0</text>
+            <text x="180" y="164" text-anchor="middle" font-family="monospace" font-size="8.5" fill="#87867f">5</text>
+            <text x="180" y="14" text-anchor="end" font-family="monospace" font-size="8.5" fill="#87867f">100%</text>
+            <text x="26" y="18" text-anchor="end" font-family="monospace" font-size="8.5" fill="#87867f">80</text>
+            <polyline points="30,20 60,23 90,36 120,66 150,98 180,150" fill="none" stroke="#141413" stroke-width="2"/>
+            <polyline points="30,20 60,24 90,26 120,28 150,30 180,33" fill="none" stroke="#b0aea5" stroke-width="2"/>
+            <polyline points="30,20 60,22 90,23 120,24 150,26 180,27" fill="none" stroke="#d97757" stroke-width="2"/>
+            <polyline points="30,20 60,21 90,22 120,23 150,23 180,25" fill="none" stroke="#c6613f" stroke-width="2.2"/>
+            <text x="108" y="186" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#3d3d3a">(a) correct</text>
+            <!-- Panel (b) incorrect -->
+            <line x1="220" y1="150" x2="376" y2="150" stroke="#cccbc8" stroke-width="1"/>
+            <line x1="220" y1="150" x2="220" y2="14" stroke="#cccbc8" stroke-width="1"/>
+            <text x="220" y="164" text-anchor="middle" font-family="monospace" font-size="8.5" fill="#87867f">0</text>
+            <text x="370" y="164" text-anchor="middle" font-family="monospace" font-size="8.5" fill="#87867f">5</text>
+            <text x="216" y="18" text-anchor="end" font-family="monospace" font-size="8.5" fill="#87867f">40</text>
+            <text x="216" y="154" text-anchor="end" font-family="monospace" font-size="8.5" fill="#87867f">0</text>
+            <polyline points="220,150 229,59 235,56 250,55 280,61 310,66 340,74 370,85" fill="none" stroke="#141413" stroke-width="2"/>
+            <polyline points="220,150 229,46 235,44 250,48 280,49 310,51 340,53 370,54" fill="none" stroke="#b0aea5" stroke-width="2"/>
+            <polyline points="220,150 229,44 235,42 250,44 280,46 310,48 340,49 370,50" fill="none" stroke="#d97757" stroke-width="2"/>
+            <polyline points="220,150 229,43 235,40 250,41 280,43 310,44 340,45 370,46" fill="none" stroke="#c6613f" stroke-width="2.2"/>
+            <text x="298" y="186" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#3d3d3a">(b) incorrect</text>
+            <!-- Panel (c) mix -->
+            <line x1="410" y1="150" x2="566" y2="150" stroke="#cccbc8" stroke-width="1"/>
+            <line x1="410" y1="150" x2="410" y2="14" stroke="#cccbc8" stroke-width="1"/>
+            <text x="410" y="164" text-anchor="middle" font-family="monospace" font-size="8.5" fill="#87867f">0</text>
+            <text x="560" y="164" text-anchor="middle" font-family="monospace" font-size="8.5" fill="#87867f">5</text>
+            <text x="406" y="18" text-anchor="end" font-family="monospace" font-size="8.5" fill="#87867f">70</text>
+            <text x="406" y="154" text-anchor="end" font-family="monospace" font-size="8.5" fill="#87867f">30</text>
+            <polyline points="410,85 419,59 425,53 440,49 470,53 500,62 530,79 560,98" fill="none" stroke="#141413" stroke-width="2"/>
+            <polyline points="410,85 419,44 425,41 440,40 470,44 500,49 530,54 560,59" fill="none" stroke="#b0aea5" stroke-width="2"/>
+            <polyline points="410,85 419,43 425,38 440,36 470,40 500,44 530,49 560,54" fill="none" stroke="#d97757" stroke-width="2"/>
+            <polyline points="410,85 419,40 425,35 440,33 470,36 500,41 530,46 560,51" fill="none" stroke="#c6613f" stroke-width="2.2"/>
+            <text x="488" y="186" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#3d3d3a">(c) mix</text>
+          </svg>
+          <div class="fig-cap" style="margin-top:2px;">曲线按 Fig. 6 近似重绘，精确数值以原图为准。黑线为原始模型，其余为用 PCA 改过的数据重训的模型；横轴 ε（0–5），纵轴准确率。</div>
+          <div class="fig-cap" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);"><b>读法：</b>ε 越大，同一个通用扰动走得越远。黑线掉得快，说明原始模型的判对区域在法向上很窄；PCA 重训把交集拓宽后，曲线在大 ε 处仍能保持高位。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Three Sets · 三个图像集合</div>
+          <div class="uni-list">
+            <div class="uni-row"><b>correct</b><span>原本就分对的 1000 张；无 aid 时准确率 100%，考验“别被推出去”。</span></div>
+            <div class="uni-row"><b>incorrect</b><span>原本分错的 1000 张；无 aid 时 0%，考验“能否拉进来”。</span></div>
+            <div class="uni-row"><b>mix</b><span>两者并集 2000 张；无 aid 时 50%，两种需求同时存在。</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Reading · 三条读图结论</div>
+          <div class="uni-list">
+            <div class="uni-row"><b>原始模型</b><span>ε 增大后准确率明显下滑：correct 在 ε=5 约掉到 <b class="hot">80%</b>，mix 掉到约 <b class="hot">46%</b>，incorrect 先升后降到约 <b class="hot">20%</b>。</span></div>
+            <div class="uni-row"><b>PCA 重训</b><span>大 ε 下明显更稳：correct 仍约 <b class="hot">99%</b>，incorrect 约 <b class="hot">32%</b>，mix 约 <b class="hot">60%</b>；ε 很小时各模型差距不大。</span></div>
+            <div class="uni-row"><b>d 的作用</b><span>PCA1000 略优于 PCA800 / PCA500：保留更多真实结构，同时边界仍被拉向垂直流形。</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S9 Critique ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">08 / Critical Reading</span>
+        <h1 class="h-1">它能说明什么，不能说明什么</h1>
+      </div>
+      <p class="lead">把 Amicable Aid 放回文献版图：这是一篇机制研究，不是一个新的分类器，也不是可部署的防御方法。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="crit-grid">
+        <div class="crit-card">
+          <div class="crit-tag">Positioning · 文献定位</div>
+          <div class="crit-h">与“反向搜索扰动”的前作一脉相承</div>
+          <div class="crit-d">Unlearnable Examples [24] 让训练样本不可学，Assistive Signals [25]、Unadversarial Examples [26] 在特定场景利用反向扰动。本文不同在于：<b>面向一般图像分类，用流形/决策边界解释误差最小化扰动的机制，并研究通用版本。</b></div>
+        </div>
+        <div class="crit-card">
+          <div class="crit-tag">Caveat 1 · 需要真实标签</div>
+          <div class="crit-h">弱 aid 的 100% 是“可达性上界”</div>
+          <div class="crit-d">δ 由 J(x+δ, y) 求出，<b>y 是 ground truth</b>。测试时若已知 y 就不需要分类器。所以 100% 证明的是：在 ε=0.05 的 ∞-球内总能找到真实类别的区域，而不是“分类器变强了”。</div>
+        </div>
+        <div class="crit-card">
+          <div class="crit-tag">Caveat 2 · 强 aid 的启示</div>
+          <div class="crit-h">人眼已认不出，模型仍 98%+ 置信</div>
+          <div class="crit-d">CIFAR-100 上强 aid 图像已呈彩色噪声，准确率仍 97.4–99.5%。这与 "deep networks are easily fooled" [21] 呼应：<b>模型依赖的线索与人类感知并不一致</b>（非鲁棒特征/捷径）。</div>
+        </div>
+        <div class="crit-card">
+          <div class="crit-tag">Caveat 3 · 实验范围</div>
+          <div class="crit-h">结论是趋势性的，规模有限</div>
+          <div class="crit-d">3 个模型 × 2 个数据集、单一符号梯度法、N=100；通用 aid 只在 CIFAR-100 的 1000 图子集上验证，主图仅 ResNet50（VGG16/MobileNetV2 趋势类似未展示）；m、c 未做敏感性分析。</div>
+        </div>
+      </div>
+      <div class="note-strip">
+        <div class="rule"></div>
+        <div><b>论文自陈的开放方向：</b>梯度法只是生成 aid 的一种方式（on-manifold 扰动、权重扰动亦可）；需在更多模型、数据集、生成方法上做大规模 benchmark；也可反过来追问：同一套“符号取反”的对称性，对鲁棒性评估与对抗训练意味着什么？</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S10 Closing ============ -->
+  <section class="slide s-close">
+    <div class="close-left">
+      <div class="chrome-min"><span>Closing</span><span>Amicable Aid</span></div>
+      <div class="manifesto stagger">
+        <div class="meta">Take the message home</div>
+        <h2>反过来推<br>也是几何</h2>
+        <div class="sub">把攻击的 max 换成 min，就是 Amicable Aid；把决策边界训练成垂直于流形，通用扰动才留得住图像。</div>
+      </div>
+      <div class="sig"><span>Amicable Aid · ICASSP 2023</span><span>arXiv:2112.04720</span></div>
+    </div>
+    <div class="close-right">
+      <div class="chrome-min"><span>Takeaways</span><span>03 Points</span></div>
+      <div class="takeaways stagger">
+        <div class="take-item"><div class="num">01</div><div><h3>概念：同一套梯度，方向取反</h3><p>δ = −ε·sign(∇ₓJ)：让真实类别的损失变小，置信度升到 1.000，甚至纠正错分。</p></div></div>
+        <div class="take-item"><div class="num">02</div><div><h3>结果：弱 aid 满分，强 aid 毁图仍高分</h3><p>弱 aid（ε=0.05）6 个设置全部 100%；强 aid（ε=10）CIFAR-100 仍 97.4–99.5%。</p></div></div>
+        <div class="take-item"><div class="num">03</div><div><h3>机制：离开流形，但不越界</h3><p>aid 图像仍在决策区域内；PCA 改数据重训让边界垂直于流形，通用 aid 在大 ε 下才有效。</p></div></div>
+      </div>
+      <div class="foot">→ 精读建议：先看 Fig. 2 与 Fig. 5 的几何，再对照 Eq. (1)–(5) 的符号取反</div>
+    </div>
+  </section>
+
+  <div class="nav-dots" id="dots"></div>
+</div>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var canvas=document.getElementById('canvas');
+  var dotsBox=document.getElementById('dots');
+  var pageNo=document.getElementById('pageNo');
+  var cur=0,N=slides.length;
+
+  // single canvas centering + scaling
+  function fit(){
+    var s=Math.min(window.innerWidth/1280, window.innerHeight/720)*0.96;
+    canvas.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  window.addEventListener('resize',fit); fit();
+
+  // nav dots
+  slides.forEach(function(_,i){
+    var b=document.createElement('button');
+    b.setAttribute('aria-label','slide '+(i+1));
+    b.addEventListener('click',function(){go(i);});
+    dotsBox.appendChild(b);
+  });
+  var dots=[].slice.call(dotsBox.children);
+
+  function go(i){
+    if(i<0||i>=N)return;
+    slides[cur].classList.remove('active');
+    cur=i;
+    slides[cur].classList.add('active');
+    dots.forEach(function(d,k){d.classList.toggle('on',k===cur);});
+    pageNo.textContent=('0'+(cur+1)).slice(-2)+' / 0'+N;
+    var hide=slides[cur].classList.contains('s-close')||slides[cur].classList.contains('s-cover');
+    document.querySelector('.chrome-top').style.opacity=hide?0:1;
+    document.querySelector('.chrome-bottom').style.opacity=hide?0:1;
+  }
+  go(0);
+  var h=parseInt((location.hash||'').replace('#',''),10);
+  if(h>=1&&h<=N)go(h-1);
+
+  // keyboard
+  window.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home'){go(0);}
+    else if(e.key==='End'){go(N-1);}
+  });
+
+  // wheel with throttle
+  var lock=false;
+  window.addEventListener('wheel',function(e){
+    if(lock)return;
+    if(Math.abs(e.deltaY)<24)return;
+    lock=true; setTimeout(function(){lock=false;},650);
+    go(e.deltaY>0?cur+1:cur-1);
+  },{passive:true});
+
+  // touch swipe
+  var tx=null;
+  window.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});
+  window.addEventListener('touchend',function(e){
+    if(tx===null)return;
+    var dx=e.changedTouches[0].clientX-tx; tx=null;
+    if(Math.abs(dx)>48)go(dx<0?cur+1:cur-1);
+  },{passive:true});
+})();
+</script>
+</body>
+</html>

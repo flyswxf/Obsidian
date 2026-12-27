@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAGA · 论文汇报</title>
+<style>
+/* ============ Anthropic Style Tokens ============ */
+:root{
+  --ink:#141413; --ink-mid:#3d3d3a;
+  --canvas-bg:#f0eee6; --card-bg:#faf9f5;
+  --manilla:#f5e3c7; --oat:#e3dacc;
+  --stone:#cccbc8; --cloud:#b0aea5; --cloud-dark:#87867f;
+  --clay:#d97757; --clay-deep:#c6613f;
+  --line:#cccbc8;
+  --serif:ui-serif,Georgia,"Songti SC","Noto Serif SC","Source Han Serif SC","STSong","Times New Roman",serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --pad-x:72px; --pad-y:56px;
+  --radius:22px; --radius-sm:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{background:#d8d5ca;font-family:var(--serif);color:var(--ink);overflow:hidden;}
+
+/* ============ Canvas ============ */
+#canvas{
+  position:fixed;top:50%;left:50%;
+  width:1280px;height:720px;
+  transform:translate(-50%,-50%) scale(1);
+  background:var(--canvas-bg);
+  box-shadow:0 10px 60px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.10);
+  overflow:hidden;
+}
+
+/* ============ Chrome ============ */
+.chrome-top,.chrome-bottom{
+  position:absolute;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 var(--pad-x);height:40px;
+  font-family:var(--sans);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--cloud-dark);
+  pointer-events:none;transition:opacity .3s;
+}
+.chrome-top{top:14px;}
+.chrome-bottom{bottom:14px;}
+.chrome-top strong,.chrome-bottom strong{font-weight:600;color:var(--ink-mid);}
+
+/* ============ Slides ============ */
+.slide{
+  position:absolute;inset:0;
+  display:grid;
+  padding:var(--pad-y) var(--pad-x);
+  opacity:0;visibility:hidden;
+  transition:opacity .5s cubic-bezier(.2,.7,.2,1),visibility .5s;
+}
+.slide.active{opacity:1;visibility:visible;}
+.slide.active .stagger>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both;}
+.slide.active .stagger>*:nth-child(1){animation-delay:.05s}
+.slide.active .stagger>*:nth-child(2){animation-delay:.13s}
+.slide.active .stagger>*:nth-child(3){animation-delay:.21s}
+.slide.active .stagger>*:nth-child(4){animation-delay:.29s}
+.slide.active .stagger>*:nth-child(5){animation-delay:.37s}
+.slide.active .stagger>*:nth-child(6){animation-delay:.45s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ============ Type ============ */
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cloud-dark);}
+.h-1{font-family:var(--serif);font-size:42px;line-height:1.12;font-weight:600;color:var(--ink);letter-spacing:-.01em;}
+.lead{font-family:var(--serif);font-size:14.5px;line-height:1.65;color:var(--ink-mid);}
+.accent{color:var(--clay-deep);}
+.mono{font-family:var(--mono);}
+.hl{background:var(--manilla);padding:0 4px;border-radius:3px;}
+
+/* ============ Shared ============ */
+.card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;}
+.dense-head,.free-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px;}
+.dense-head .h-1,.free-head .h-1{font-size:42px;line-height:1.1;margin-top:12px;}
+.dense-head .lead,.free-head .lead{max-width:52ch;font-size:14.5px;align-self:end;}
+.card-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:8px;}
+.card-h{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--ink);margin-bottom:5px;}
+.card-d{font-size:12.5px;line-height:1.62;color:var(--ink-mid);}
+.card-d b{color:var(--ink);font-weight:600;}
+.note-strip{display:flex;gap:14px;align-items:flex-start;font-size:12px;line-height:1.55;color:var(--ink-mid);background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;}
+.note-strip .rule{width:3px;align-self:stretch;background:var(--clay);border-radius:2px;flex:none;}
+.note-strip b{color:var(--ink);font-weight:600;}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.2;margin:0 3px;}
+.frac .num{border-bottom:1px solid var(--ink);padding:0 4px 1px;}
+.frac .den{padding:1px 4px 0;}
+.sub{font-size:.72em;}
+
+/* ============ Cover ============ */
+.s-cover{grid-template-rows:auto 1fr auto;gap:0;}
+.cover-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);padding-bottom:22px;border-bottom:1px solid var(--line);}
+.cover-center{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:12px 0;}
+.cover-eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay-deep);margin-bottom:16px;}
+.cover-title{font-family:var(--serif);font-size:70px;line-height:1.05;font-weight:600;color:var(--ink);letter-spacing:-.015em;max-width:1040px;}
+.cover-title .dot{color:var(--clay);}
+.cover-en{margin-top:16px;font-family:var(--sans);font-size:14px;line-height:1.6;color:var(--ink-mid);max-width:1060px;}
+.cover-sub{margin-top:12px;font-size:20px;font-weight:600;color:var(--ink);letter-spacing:.01em;}
+.cover-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;padding-top:18px;border-top:1px solid var(--line);}
+.cover-meta-tag{font-family:var(--sans);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud-dark);}
+.cover-meta-val{font-family:var(--sans);font-size:13.5px;font-weight:600;color:var(--ink);margin-top:6px;line-height:1.4;}
+
+/* ============ Free Layouts ============ */
+.s-free-single,.s-free-dual,.s-free-triple{grid-template-rows:auto auto;gap:18px;height:100%;align-content:center;}
+.free-body{display:flex;flex-direction:column;gap:14px;overflow:hidden;}
+.free-body.free-cols-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch;overflow:hidden;}
+.free-body.free-cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:stretch;overflow:hidden;}
+.free-col{display:flex;flex-direction:column;gap:14px;min-height:0;}
+.free-col>.card{flex:1;}
+
+/* ============ S2 Problem ============ */
+.prob-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:18px;align-items:stretch;}
+.formula-box{background:var(--manilla);border:1px solid var(--clay);border-radius:var(--radius-sm);padding:13px 16px;}
+.formula-box .fb-label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--clay-deep);}
+.formula-box .fb-formula{font-family:var(--serif);font-size:16px;line-height:1.7;color:var(--ink);margin-top:5px;}
+.formula-box .fb-read{font-size:11.5px;line-height:1.5;color:var(--ink-mid);margin-top:5px;}
+.def-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:10px;}
+.def-item{display:grid;grid-template-columns:66px 1fr;gap:7px;font-size:11.5px;line-height:1.5;color:var(--ink-mid);}
+.def-item b{font-family:var(--mono);font-size:10.5px;color:var(--clay-deep);font-weight:600;padding-top:1px;}
+.why-box{margin-top:10px;padding:10px 12px;border-left:3px solid var(--clay);background:var(--manilla);border-radius:0 8px 8px 0;font-size:12px;line-height:1.58;color:var(--ink);}
+.why-box b{font-weight:700;}
+.prob-path{display:grid;grid-template-columns:1fr 16px 1fr 16px 1fr;gap:5px;align-items:center;margin-top:11px;}
+.pp-item{background:var(--canvas-bg);border:1px solid var(--line);border-radius:8px;padding:7px 6px;text-align:center;}
+.pp-item.active{background:var(--manilla);border-color:var(--clay);}
+.pp-k{display:block;font-family:var(--sans);font-size:10.5px;font-weight:700;color:var(--ink);}
+.pp-d{display:block;font-size:9.5px;line-height:1.35;color:var(--ink-mid);margin-top:2px;}
+.pp-arrow{font-family:var(--mono);font-size:12px;color:var(--clay-deep);text-align:center;}
+.take-box{margin-top:10px;padding:9px 11px;border-left:3px solid var(--clay);background:var(--manilla);border-radius:0 8px 8px 0;font-size:11.5px;line-height:1.55;color:var(--ink);}
+.take-box b{font-weight:700;}
+.heat-wrap{position:relative;display:flex;justify-content:center;margin-top:8px;}
+.heat-grid{display:grid;grid-template-columns:repeat(7,28px);grid-template-rows:repeat(7,28px);gap:4px;}
+.heat-cell{border-radius:6px;border:1px solid rgba(20,20,19,.08);background:var(--oat);}
+.heat-cell.l1{background:#f7ead6}.heat-cell.l2{background:#f2d3b8}.heat-cell.l3{background:#eab08f}.heat-cell.l4{background:#dd8d68}.heat-cell.l5{background:#c6613f}
+.heat-legend{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:10.5px;color:var(--cloud-dark);}
+.heat-scale{display:flex;align-items:center;gap:4px;}
+.heat-swatch{width:13px;height:13px;border-radius:4px;display:inline-block;}
+.prob-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.prob-stat{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 11px;}
+.prob-stat .ps-k{font-family:var(--sans);font-size:10.5px;font-weight:600;color:var(--cloud-dark);letter-spacing:.04em;}
+.prob-stat .ps-v{font-family:var(--sans);font-size:18px;font-weight:700;color:var(--ink);margin-top:3px;}
+.prob-stat .ps-d{font-size:10.5px;line-height:1.4;color:var(--ink-mid);margin-top:2px;}
+
+/* ============ S3 Gap ============ */
+.gap-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch;}
+.gap-card{display:grid;grid-template-columns:238px 1fr;gap:16px;align-items:center;}
+.visual-grid{position:relative;display:grid;grid-template-columns:repeat(8,24px);grid-template-rows:repeat(8,24px);gap:3px;}
+.vg-cell{border-radius:5px;background:var(--canvas-bg);border:1px solid var(--line);}
+.vg-cell.on{background:var(--manilla);border-color:var(--clay);}
+.vg-cell.hot{background:var(--clay);border-color:var(--clay-deep);}
+.vg-cell.mid{background:#eab08f;border-color:#d97757;}
+.vg-cell.cold{background:var(--oat);border-color:var(--cloud);}
+.crop-box{position:absolute;border:2px dashed var(--ink-mid);border-radius:6px;pointer-events:none;}
+.crop-box.clay{border-color:var(--clay-deep);border-style:solid;background:rgba(217,119,87,.08);}
+.crop-box .cb-n{position:absolute;top:-9px;left:-9px;width:18px;height:18px;border-radius:50%;background:var(--clay-deep);color:#fff;font-family:var(--mono);font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.gap-copy .gc-h{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--ink);}
+.gap-copy .gc-d{font-size:11.5px;line-height:1.55;color:var(--ink-mid);margin-top:5px;}
+.gap-copy .gc-d b{color:var(--ink);}
+.gap-list{margin-top:8px;display:flex;flex-direction:column;gap:5px;}
+.gap-list div{font-size:11.5px;line-height:1.45;color:var(--ink-mid);padding-left:13px;position:relative;}
+.gap-list div::before{content:"";position:absolute;left:0;top:6px;width:5px;height:5px;border-radius:50%;background:var(--clay);}
+.sat-strip{display:grid;grid-template-columns:238px 1fr;gap:16px;align-items:center;}
+.sat-copy .sc-h{font-family:var(--sans);font-size:13.5px;font-weight:700;color:var(--ink);}
+.sat-copy .sc-d{font-size:11px;line-height:1.5;color:var(--ink-mid);margin-top:4px;}
+.sat-copy .sc-d b{color:var(--ink);}
+.sat-chart svg{width:100%;height:138px;display:block;}
+
+/* ============ S4 Observation 1 ============ */
+.obs-grid{display:grid;grid-template-columns:1fr 1.08fr;gap:18px;align-items:stretch;}
+.step-list{display:flex;flex-direction:column;gap:9px;margin-top:2px;}
+.step-item{display:grid;grid-template-columns:26px 1fr;gap:10px;padding-bottom:9px;border-bottom:1px solid var(--line);}
+.step-item:last-child{border-bottom:none;padding-bottom:0;}
+.step-n{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--clay-deep);padding-top:2px;}
+.step-t{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);}
+.step-d{font-size:11px;line-height:1.5;color:var(--ink-mid);margin-top:2px;}
+.step-d b{color:var(--ink);}
+.attn-mini{display:flex;align-items:center;gap:14px;background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;margin-top:9px;}
+.attn-mini .am-grid{display:grid;grid-template-columns:repeat(6,19px);grid-template-rows:repeat(6,19px);gap:2px;flex:none;}
+.am-cell{border-radius:3px;background:var(--oat);}
+.am-cell.a1{background:#f7ead6}.am-cell.a2{background:#f2d3b8}.am-cell.a3{background:#eab08f}.am-cell.a4{background:#dd8d68}.am-cell.a5{background:#c6613f}
+.am-cell.crop{outline:2px solid var(--ink);outline-offset:1px;}
+.attn-mini .am-copy{font-size:11px;line-height:1.5;color:var(--ink-mid);}
+.attn-mini .am-copy b{color:var(--ink);}
+.scatter-wrap{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 10px 4px;}
+.scatter-wrap svg{width:100%;height:290px;display:block;}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
+.stat-chip{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 10px;text-align:center;}
+.stat-chip .sk-v{font-family:var(--sans);font-size:20px;font-weight:700;color:var(--clay-deep);line-height:1.1;}
+.stat-chip .sk-k{font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:var(--cloud-dark);margin-top:3px;text-transform:uppercase;}
+
+/* ============ S5 Observation 2 ============ */
+.seq-grid{display:grid;grid-template-columns:1.04fr .96fr;gap:18px;align-items:stretch;}
+.toy-group{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 12px;}
+.toy-group .tg-title{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--cloud-dark);margin-bottom:5px;}
+.toy-line{display:grid;grid-template-columns:92px 1fr 52px;align-items:center;gap:8px;margin:5px 0;}
+.toy-line .tl-name{font-family:var(--sans);font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;}
+.toy-line .tl-name small{font-weight:400;color:var(--cloud-dark);font-size:9.5px;}
+.tl-track{height:14px;background:var(--oat);border-radius:4px;overflow:hidden;}
+.tl-fill{height:100%;border-radius:4px;background:var(--clay);}
+.tl-fill.mid{background:#eab08f;}
+.tl-fill.cold{background:var(--cloud);}
+.toy-line .tl-val{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--ink);text-align:right;}
+.factor-strip{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;padding:7px 10px;background:var(--manilla);border:1px solid var(--clay);border-radius:var(--radius-sm);font-size:11.5px;color:var(--ink);text-align:center;line-height:1.45;}
+.factor-strip b{color:var(--clay-deep);}
+.toy-verdict{margin-top:9px;padding:9px 11px;border-left:3px solid var(--clay);background:var(--manilla);border-radius:0 8px 8px 0;font-size:11.5px;line-height:1.55;color:var(--ink);}
+.toy-verdict b{font-weight:700;}
+.obs-formula{background:var(--manilla);border:1px solid var(--clay);border-radius:var(--radius-sm);padding:11px 14px;font-family:var(--serif);font-size:15px;line-height:1.75;color:var(--ink);}
+.obs-formula .of-note{font-family:var(--sans);font-size:10.5px;line-height:1.45;color:var(--ink-mid);margin-top:5px;}
+.ev-list{display:flex;flex-direction:column;gap:7px;margin-top:9px;}
+.ev-item{display:grid;grid-template-columns:74px 1fr;gap:9px;align-items:start;padding-bottom:7px;border-bottom:1px solid var(--line);}
+.ev-item:last-child{border-bottom:none;padding-bottom:0;}
+.ev-item .ev-v{font-family:var(--sans);font-size:16px;font-weight:700;color:var(--clay-deep);line-height:1.15;}
+.ev-item .ev-k{font-family:var(--mono);font-size:8.5px;color:var(--cloud-dark);letter-spacing:.04em;margin-top:2px;}
+.ev-item .ev-d{font-size:11px;line-height:1.5;color:var(--ink-mid);}
+.ev-item .ev-d b{color:var(--ink);}
+.neg-note{margin-top:8px;padding:8px 10px;background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);font-size:10.8px;line-height:1.5;color:var(--ink-mid);}
+.neg-note b{color:var(--ink);}
+
+/* ============ S6 Method ============ */
+.pipe-wrap{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px 13px;}
+.pipe-steps{display:grid;grid-template-columns:1fr 22px 1fr 22px 1fr 22px 1fr;align-items:stretch;gap:0;}
+.pipe-arrow{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:16px;color:var(--clay-deep);}
+.pipe-step{background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;}
+.pipe-step .ps-n{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--clay-deep);}
+.pipe-step .ps-t{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);margin-top:3px;}
+.pipe-step .ps-d{font-size:10.8px;line-height:1.48;color:var(--ink-mid);margin-top:4px;}
+.pipe-step .ps-d b{color:var(--ink);}
+.method-bottom{display:grid;grid-template-columns:1.04fr .96fr;gap:18px;align-items:stretch;}
+.stage-row{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;align-items:end;height:142px;margin-top:6px;}
+.stage-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;}
+.stage-dots{display:flex;gap:2px;}
+.stage-dot{width:7px;height:7px;border-radius:2px;background:var(--clay);}
+.stage-bar{width:100%;background:var(--manilla);border:1px solid var(--clay);border-radius:4px 4px 0 0;}
+.stage-lbl{font-family:var(--mono);font-size:8px;color:var(--cloud-dark);}
+.stage-cap{font-size:10.8px;line-height:1.5;color:var(--ink-mid);margin-top:5px;}
+.stage-cap b{color:var(--ink);}
+.opt-formula{background:var(--manilla);border:1px solid var(--clay);border-radius:var(--radius-sm);padding:10px 13px;font-size:13px;line-height:1.7;color:var(--ink);}
+.opt-formula .of-sub{font-family:var(--sans);font-size:10px;color:var(--ink-mid);line-height:1.45;margin-top:4px;}
+.opt-list{display:flex;flex-direction:column;gap:5px;margin-top:8px;}
+.opt-item{display:grid;grid-template-columns:62px 1fr;gap:8px;font-size:10.8px;line-height:1.5;color:var(--ink-mid);}
+.opt-item b{font-family:var(--mono);font-size:9px;color:var(--clay-deep);letter-spacing:.03em;padding-top:1px;}
+.opt-item span b{font-family:var(--sans);font-size:10.8px;color:var(--ink);}
+
+/* ============ S7 Ablations ============ */
+.abl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:stretch;}
+.abl-card{display:flex;flex-direction:column;min-height:0;}
+.abl-card .card-cap{margin-bottom:4px;}
+.abl-title{font-family:var(--sans);font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.3;}
+.abl-sub{font-size:10.5px;line-height:1.45;color:var(--cloud-dark);margin-top:3px;}
+.mini-chart{margin-top:6px;background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 6px 2px;}
+.mini-chart svg{width:100%;height:176px;display:block;}
+.mini-legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:5px;font-size:9.5px;color:var(--ink-mid);}
+.mini-legend span{display:flex;align-items:center;gap:4px;}
+.lg-dot{width:9px;height:9px;border-radius:2px;display:inline-block;}
+.abl-note{font-size:10.8px;line-height:1.52;color:var(--ink-mid);margin-top:7px;}
+.abl-note b{color:var(--ink);}
+.ab-section{font-family:var(--mono);font-size:8.5px;letter-spacing:.06em;color:var(--cloud-dark);text-transform:uppercase;margin-top:7px;}
+.ab-row{display:grid;grid-template-columns:46px 1fr 34px;align-items:center;gap:6px;margin-top:4px;}
+.ab-row .ab-k{font-family:var(--mono);font-size:9.5px;color:var(--ink-mid);}
+.ab-track{height:11px;background:var(--oat);border-radius:3px;overflow:hidden;}
+.ab-fill{height:100%;background:var(--cloud);border-radius:3px;}
+.ab-fill.best{background:var(--clay);}
+.ab-row .ab-v{font-family:var(--mono);font-size:9.5px;font-weight:700;color:var(--ink);text-align:right;}
+.ab-row.best .ab-v{color:var(--clay-deep);}
+.ext-note{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;line-height:1.5;color:var(--ink-mid);}
+.ext-note b{color:var(--ink);}
+
+/* ============ S8 Results ============ */
+.res-grid{display:grid;grid-template-columns:1.36fr .64fr;gap:18px;align-items:stretch;}
+.res-table-wrap{display:flex;flex-direction:column;min-height:0;}
+.res-table{width:100%;border-collapse:collapse;font-family:var(--sans);font-size:11px;line-height:1.25;}
+.res-table th{font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-mid);font-weight:600;padding:6px 6px;border-bottom:1px solid var(--line);text-align:center;}
+.res-table th:first-child{text-align:left;padding-left:10px;}
+.res-table td{padding:5.5px 6px;border-bottom:1px solid var(--line);text-align:center;color:var(--ink-mid);}
+.res-table td.label{text-align:left;font-weight:600;color:var(--ink);padding-left:10px;white-space:nowrap;}
+.res-table td.saga{background:var(--manilla);color:var(--clay-deep);font-weight:700;}
+.res-table td.gain{font-weight:700;color:var(--clay-deep);}
+.res-table td.gain.small{color:var(--ink-mid);font-weight:600;}
+.res-table tr.sec td{background:var(--oat);font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--cloud-dark);padding:4px 10px;text-align:left;font-weight:600;}
+.res-note{font-size:10.2px;line-height:1.48;color:var(--cloud-dark);margin-top:7px;}
+.res-note b{color:var(--ink-mid);}
+.res-side{display:flex;flex-direction:column;gap:10px;min-height:0;}
+.res-card{background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 13px;flex:1;display:flex;flex-direction:column;justify-content:center;}
+.res-card .rc-v{font-family:var(--sans);font-size:28px;font-weight:700;color:var(--clay-deep);line-height:1.05;}
+.res-card .rc-k{font-family:var(--sans);font-size:11px;font-weight:700;color:var(--ink);margin-top:4px;}
+.res-card .rc-d{font-size:10.3px;line-height:1.45;color:var(--ink-mid);margin-top:3px;}
+.res-card.dark{background:var(--ink);border-color:var(--ink);}
+.res-card.dark .rc-v{color:var(--manilla);}
+.res-card.dark .rc-k{color:var(--card-bg);}
+.res-card.dark .rc-d{color:var(--cloud);}
+
+/* ============ S9 Efficiency ============ */
+.eff-grid{display:grid;grid-template-columns:1.06fr .94fr;gap:18px;align-items:stretch;}
+.imp-table{width:100%;border-collapse:collapse;font-family:var(--sans);font-size:11px;line-height:1.25;margin-top:2px;}
+.imp-table th{font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-mid);font-weight:600;padding:5px 6px;border-bottom:1px solid var(--line);text-align:center;}
+.imp-table th:first-child{text-align:left;padding-left:8px;}
+.imp-table td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:center;color:var(--ink-mid);}
+.imp-table td.label{text-align:left;font-weight:600;color:var(--ink);padding-left:8px;}
+.imp-table td.saga{background:var(--manilla);color:var(--clay-deep);font-weight:700;}
+.imp-table tr:last-child td{border-bottom:none;}
+.imp-note{margin-top:8px;padding:8px 10px;background:var(--canvas-bg);border:1px solid var(--line);border-radius:var(--radius-sm);font-size:10.8px;line-height:1.5;color:var(--ink-mid);}
+.imp-note b{color:var(--ink);}
+.eff-side{display:flex;flex-direction:column;gap:12px;min-height:0;}
+.eff-card{flex:1;display:flex;flex-direction:column;min-height:0;}
+.eff-card .card-cap{margin-bottom:3px;}
+.sat-chart2 svg{width:100%;height:112px;display:block;}
+.sat-cap{font-size:10px;line-height:1.42;color:var(--cloud-dark);margin-top:2px;}
+.sat-cap b{color:var(--ink-mid);}
+.fd-row{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--canvas-bg);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-family:var(--mono);font-size:9.5px;color:var(--ink-mid);}
+.fd-row b{font-weight:700;color:var(--ink);}
+.fd-row .best{color:var(--clay-deep);}
+.corr-row{display:grid;grid-template-columns:66px 1fr 58px;gap:6px;align-items:center;margin-top:6px;}
+.corr-row .cr-name{font-family:var(--sans);font-size:10px;font-weight:600;color:var(--ink);}
+.corr-track{height:11px;background:var(--oat);border-radius:3px;overflow:hidden;}
+.corr-fill{height:100%;background:var(--cloud);border-radius:3px;}
+.corr-fill.best{background:var(--clay);}
+.corr-row .cr-val{font-family:var(--mono);font-size:9px;color:var(--ink-mid);text-align:right;line-height:1.2;}
+.corr-row .cr-val b{color:var(--clay-deep);}
+.mech-note{font-size:10px;line-height:1.45;color:var(--ink-mid);margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);}
+.mech-note b{color:var(--ink);}
+
+/* ============ Closing ============ */
+.s-close{grid-template-columns:1fr 1fr;padding:0;}
+.close-left{background:var(--ink);color:var(--card-bg);padding:28px 46px 28px 77px;display:flex;flex-direction:column;justify-content:space-between;}
+.close-right{background:var(--canvas-bg);padding:28px 77px 28px 46px;display:flex;flex-direction:column;justify-content:space-between;}
+.chrome-min{display:flex;justify-content:space-between;font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cloud);}
+.close-right .chrome-min{color:var(--cloud-dark);}
+.manifesto h2{font-family:var(--serif);font-size:62px;font-weight:600;line-height:1.06;color:var(--card-bg);letter-spacing:.01em;}
+.manifesto .meta{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);margin-bottom:16px;}
+.manifesto .sub{font-size:14px;margin-top:14px;color:var(--cloud);line-height:1.65;}
+.sig{display:flex;justify-content:space-between;font-family:var(--sans);font-size:11px;color:var(--cloud);margin-bottom:18px;gap:12px;}
+.takeaways{display:flex;flex-direction:column;justify-content:center;flex:1;}
+.take-item{display:grid;grid-template-columns:auto 1fr;gap:18px;padding:12px 0;border-bottom:1px solid var(--line);}
+.take-item:last-child{border-bottom:none;}
+.take-item .num{font-family:var(--serif);font-size:34px;font-weight:400;color:var(--cloud-dark);line-height:1;}
+.take-item h3{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.take-item p{font-size:11.8px;color:var(--ink-mid);line-height:1.55;}
+.foot{font-family:var(--sans);font-size:10.8px;color:var(--ink);border-top:1px solid var(--line);padding-top:10px;margin-bottom:18px;line-height:1.55;}
+.foot b{color:var(--clay-deep);}
+.foot .lim{color:var(--ink-mid);}
+
+/* ============ Nav Dots ============ */
+.nav-dots{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:60;}
+.nav-dots button{width:8px;height:8px;border-radius:50%;border:none;background:var(--stone);cursor:pointer;padding:0;transition:background .3s,transform .3s;}
+.nav-dots button.on{background:var(--clay);transform:scale(1.25);}
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <div class="chrome-top">
+    <span><strong>SAGA</strong> · Stage-wise Attention-Guided Attack</span>
+    <span>NeurIPS 2026 · 论文汇报</span>
+  </div>
+  <div class="chrome-bottom">
+    <span>区域选择 · 区域排序 · L∞ 预算分配</span>
+    <span id="pageNo">01 / 10</span>
+  </div>
+
+  <!-- ============ S1 Cover ============ -->
+  <section class="slide s-cover active">
+    <div class="cover-top">
+      <span>Paper Briefing · 论文汇报</span>
+      <span>NeurIPS 2026 · arXiv:2602.04356v2</span>
+    </div>
+    <div class="cover-center stagger">
+      <div class="cover-eyebrow">Targeted Attack · Attention-Guided Region Sequencing</div>
+      <h1 class="cover-title">把扰动预算<br>花在刀刃上<span class="dot">.</span></h1>
+      <p class="cover-en">Stage-wise Attention-Guided Region Sequencing for Adversarial Attacks on Large Vision-Language Models<br>Jaehyun Kwak · Nam Cao · Boryeong Cho · Segyu Lee · Sumyeong Ahn · Se-Young Yun — KAIST / KENTECH</p>
+      <p class="cover-sub">SAGA：用一张固定的跨模态注意力图，决定先扰动哪里、再扰动哪里</p>
+    </div>
+    <div class="cover-bottom">
+      <div><div class="cover-meta-tag">Venue</div><div class="cover-meta-val">NeurIPS 2026</div></div>
+      <div><div class="cover-meta-tag">Authors</div><div class="cover-meta-val">Jaehyun Kwak 等 6 人</div></div>
+      <div><div class="cover-meta-tag">Affiliation</div><div class="cover-meta-val">KAIST · KENTECH</div></div>
+      <div><div class="cover-meta-tag">Code</div><div class="cover-meta-val">github.com/jaehyun-kwak/SAGA</div></div>
+    </div>
+  </section>
+
+  <!-- ============ S2 Problem ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">01 / Problem</span>
+        <h1 class="h-1">L∞ 预算下，攻击是一个“区域分配”问题</h1>
+      </div>
+      <p class="lead">每个像素最多改 ε；预算花在弱影响区域，会先饱和，却推不动图文表示。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Threat Model · 目标定向对抗攻击</div>
+          <div class="formula-box">
+            <div class="fb-label">Objective under L∞ constraint</div>
+            <div class="fb-formula">max<sub>x<sub>adv</sub></sub> &nbsp;L( f<sub>img</sub>(x<sub>adv</sub>), f<sub>txt</sub>(y<sub>targ</sub>) )<br>s.t. &nbsp;||x<sub>adv</sub> − x<sub>orig</sub>||<sub>∞</sub> ≤ ε</div>
+            <div class="fb-read">让受攻击图像在目标 LVLM 中生成接近 y<sub>targ</sub> 的描述；ε = 16/255 是每个像素的独立上限。</div>
+          </div>
+          <div class="def-grid">
+            <div class="def-item"><b>x_orig</b><span>原始图像（源图）</span></div>
+            <div class="def-item"><b>y_targ</b><span>攻击者指定的目标描述</span></div>
+            <div class="def-item"><b>f_img / f_txt</b><span>图像 / 文本编码器</span></div>
+            <div class="def-item"><b>L</b><span>余弦相似度损失</span></div>
+            <div class="def-item"><b>LVLM</b><span>Large Vision-Language Model，大视觉语言模型</span></div>
+            <div class="def-item"><b>black-box</b><span>目标模型参数 / 梯度 / 注意力均不可见</span></div>
+          </div>
+          <div class="why-box"><b>关键：</b>L∞ 不是“总共只能改多少”，而是“每个像素都有一份额度”。把额度反复花在弱区域，会先触顶；其他区域仍保留原语义，攻击目标就推不动。</div>
+          <div class="prob-path">
+            <div class="pp-item"><span class="pp-k">全局扰动</span><span class="pp-d">整图更新，预算分散</span></div>
+            <div class="pp-arrow">→</div>
+            <div class="pp-item"><span class="pp-k">随机局部</span><span class="pp-d">裁剪位置随机，顺序无记忆</span></div>
+            <div class="pp-arrow">→</div>
+            <div class="pp-item active"><span class="pp-k">SAGA</span><span class="pp-d">按注意力排序分配预算</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Intuition · 为什么“在哪里花”重要</div>
+          <div class="card-h">同一张图，不同区域的“敏感度”并不相同</div>
+          <div class="heat-wrap">
+            <div class="heat-grid">
+              <span class="heat-cell l1"></span><span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l4"></span><span class="heat-cell l3"></span><span class="heat-cell l2"></span><span class="heat-cell l1"></span>
+              <span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l4"></span><span class="heat-cell l5"></span><span class="heat-cell l4"></span><span class="heat-cell l2"></span><span class="heat-cell l1"></span>
+              <span class="heat-cell l3"></span><span class="heat-cell l4"></span><span class="heat-cell l5"></span><span class="heat-cell l5"></span><span class="heat-cell l4"></span><span class="heat-cell l3"></span><span class="heat-cell l2"></span>
+              <span class="heat-cell l4"></span><span class="heat-cell l5"></span><span class="heat-cell l5"></span><span class="heat-cell l4"></span><span class="heat-cell l3"></span><span class="heat-cell l2"></span><span class="heat-cell l2"></span>
+              <span class="heat-cell l3"></span><span class="heat-cell l4"></span><span class="heat-cell l4"></span><span class="heat-cell l3"></span><span class="heat-cell l2"></span><span class="heat-cell l2"></span><span class="heat-cell l1"></span>
+              <span class="heat-cell l2"></span><span class="heat-cell l3"></span><span class="heat-cell l2"></span><span class="heat-cell l2"></span><span class="heat-cell l2"></span><span class="heat-cell l1"></span><span class="heat-cell l1"></span>
+              <span class="heat-cell l1"></span><span class="heat-cell l2"></span><span class="heat-cell l1"></span><span class="heat-cell l1"></span><span class="heat-cell l1"></span><span class="heat-cell l1"></span><span class="heat-cell l1"></span>
+            </div>
+          </div>
+          <div class="heat-legend">
+            <span>浅 → 深：区域注意力 / 对抗敏感度</span>
+            <span class="heat-scale"><span>低</span><span class="heat-swatch" style="background:#e3dacc"></span><span class="heat-swatch" style="background:#eab08f"></span><span class="heat-swatch" style="background:#c6613f"></span><span>高</span></span>
+          </div>
+          <div class="prob-stats">
+            <div class="prob-stat"><div class="ps-k">每个像素的额度</div><div class="ps-v">ε = 16/255</div><div class="ps-d">|x_adv − x_orig| ≤ ε；触顶后无法再改</div></div>
+            <div class="prob-stat"><div class="ps-k">真正要解决的问题</div><div class="ps-v">先打哪？后打哪？</div><div class="ps-d">区域选择 + 区域排序，决定有限预算的效率</div></div>
+          </div>
+          <div class="note-strip" style="margin-top:10px;">
+            <div class="rule"></div>
+            <div><b>攻击设定：</b>代理模型上优化（3 个 CLIP 图文对比模型的集成），迁移到目标 LVLM；目标是让目标模型把图描述成 y<sub>targ</sub>。目标模型只负责被查询，不参与优化。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S3 Gap ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">02 / Gap</span>
+        <h1 class="h-1">已有局部攻击：随机裁剪，缺少“先打哪、后打哪”</h1>
+      </div>
+      <p class="lead">M-Attack / FOA-Attack 把扰动限制在局部裁剪块里，但裁剪位置在整张图上随机采样。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="gap-grid">
+        <div class="card gap-card">
+          <div class="visual-grid">
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <div class="crop-box" style="left:1px;top:1px;width:78px;height:78px;"></div>
+            <div class="crop-box" style="left:120px;top:64px;width:108px;height:54px;"></div>
+            <div class="crop-box" style="left:42px;top:138px;width:54px;height:78px;"></div>
+            <div class="crop-box" style="left:160px;top:148px;width:78px;height:54px;"></div>
+          </div>
+          <div class="gap-copy">
+            <div class="gc-h">M-Attack / FOA-Attack：随机局部更新</div>
+            <div class="gc-d">每次迭代随机采样一个裁剪块，限制梯度更新在块内；<b>位置无差别，顺序无记忆</b>。</div>
+            <div class="gap-list">
+              <div>随机采样 ≠ 识别脆弱区域</div>
+              <div>没有“下一站”概念，可能反复更新已衰减区域</div>
+              <div>有限 ε 容易提前饱和，却未改变关键表示</div>
+            </div>
+          </div>
+        </div>
+        <div class="card gap-card">
+          <div class="visual-grid">
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell hot"></span><span class="vg-cell hot"></span><span class="vg-cell mid"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell hot"></span><span class="vg-cell hot"></span><span class="vg-cell mid"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell mid"></span><span class="vg-cell mid"></span><span class="vg-cell on"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell on"></span><span class="vg-cell on"></span><span class="vg-cell"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell on"></span><span class="vg-cell on"></span><span class="vg-cell cold"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell cold"></span><span class="vg-cell cold"></span><span class="vg-cell cold"></span><span class="vg-cell"></span>
+            <span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell"></span><span class="vg-cell cold"></span><span class="vg-cell cold"></span><span class="vg-cell"></span>
+            <div class="crop-box clay" style="left:28px;top:28px;width:51px;height:51px;"><span class="cb-n">1</span></div>
+            <div class="crop-box clay" style="left:136px;top:109px;width:51px;height:51px;"><span class="cb-n">2</span></div>
+            <div class="crop-box clay" style="left:55px;top:163px;width:78px;height:51px;"><span class="cb-n">3</span></div>
+          </div>
+          <div class="gap-copy">
+            <div class="gc-h">SAGA：先选热点，再按顺序推进</div>
+            <div class="gc-d">用固定注意力图排序：<b>从最集中的热点出发，逐步移向次显著区域</b>。</div>
+            <div class="gap-list">
+              <div>高注意力区域 = 更敏感的起点</div>
+              <div>打掉热点后，注意力会按比例流向次显著区域</div>
+              <div>顺序由 softmax 重分配规律给出，而非随机</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card sat-strip">
+        <div class="sat-copy">
+          <div class="sc-h">预算饱和度：随机局部攻击更早触顶</div>
+          <div class="sc-d">饱和度 = 平均每像素已用预算比例。论文 Fig. 5 中，M-Attack / FOA-Attack 前期快速上升并收敛到更高水平；<b>SAGA 上升更平缓、最终更低，却取得更高 ASR</b>。</div>
+          <div class="sc-d" style="margin-top:5px;color:var(--cloud-dark);">右图为趋势示意；精确曲线见论文 Fig. 5。</div>
+        </div>
+        <div class="sat-chart">
+          <svg viewBox="0 0 520 138" preserveAspectRatio="xMidYMid meet">
+            <line x1="44" y1="112" x2="506" y2="112" stroke="#cccbc8" stroke-width="1"/>
+            <line x1="44" y1="76" x2="506" y2="76" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="44" y1="40" x2="506" y2="40" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <line x1="44" y1="16" x2="506" y2="16" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+            <text x="38" y="116" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">0</text>
+            <text x="38" y="80" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.2</text>
+            <text x="38" y="44" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.4</text>
+            <text x="38" y="20" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.6</text>
+            <text x="48" y="130" font-family="monospace" font-size="9" fill="#87867f">0</text>
+            <text x="270" y="130" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">150</text>
+            <text x="500" y="130" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">300 epoch</text>
+            <!-- M-Attack / FOA: fast saturation, high plateau -->
+            <polyline points="50,108 82,70 112,50 170,40 270,35 496,33" fill="none" stroke="#b0aea5" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5 4"/>
+            <polyline points="50,108 88,66 120,46 180,37 280,32 496,30" fill="none" stroke="#87867f" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2 4"/>
+            <!-- SAGA: slower, lower -->
+            <polyline points="50,108 95,94 150,84 225,74 320,66 496,60" fill="none" stroke="#d97757" stroke-width="3" stroke-linecap="round"/>
+            <text x="497" y="25" text-anchor="end" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#87867f">M / FOA</text>
+            <text x="497" y="76" text-anchor="end" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#c6613f">SAGA</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S4 Observation 1 ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">03 / Mechanism I</span>
+        <h1 class="h-1">观察 1：注意力高的区域，对扰动更敏感</h1>
+      </div>
+      <p class="lead">用开源 LVLM 生成描述时的跨模态注意力给图像 patch 打分；再对区域做一步局部扰动，看损失变化。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">How to Measure · 三步相关分析</div>
+          <div class="step-list">
+            <div class="step-item">
+              <div class="step-n">01</div>
+              <div><div class="step-t">抽取跨模态注意力图</div><div class="step-d">让开源 LVLM（如 Qwen3-VL-8B）描述原图；取生成 token 对视觉 token 的注意力，按头平均并归一化，得到 <b>24×24</b> 的 patch 网格注意力图。</div></div>
+            </div>
+            <div class="step-item">
+              <div class="step-n">02</div>
+              <div><div class="step-t">区域采样 + 一步局部扰动</div><div class="step-d">在图中采样一个区域 r，只在该区域内做一步梯度更新，记录对抗损失变化 <b>|ΔL_r|</b>。</div></div>
+            </div>
+            <div class="step-item">
+              <div class="step-n">03</div>
+              <div><div class="step-t">注意力–敏感度相关</div><div class="step-d">计算区域 r 内 patch 的平均注意力 <b>M_r</b>，与 |ΔL_r| 做相关；跨 1,000 个“区域样本”统计。</div></div>
+            </div>
+          </div>
+          <div class="attn-mini">
+            <div class="am-grid">
+              <span class="am-cell a1"></span><span class="am-cell a2"></span><span class="am-cell a3"></span><span class="am-cell a4"></span><span class="am-cell a2"></span><span class="am-cell a1"></span>
+              <span class="am-cell a2"></span><span class="am-cell a3"></span><span class="am-cell a5"></span><span class="am-cell a5"></span><span class="am-cell a3"></span><span class="am-cell a2"></span>
+              <span class="am-cell a3"></span><span class="am-cell a5"></span><span class="am-cell crop"></span><span class="am-cell crop"></span><span class="am-cell a4"></span><span class="am-cell a2"></span>
+              <span class="am-cell a3"></span><span class="am-cell a4"></span><span class="am-cell crop"></span><span class="am-cell crop"></span><span class="am-cell a3"></span><span class="am-cell a2"></span>
+              <span class="am-cell a2"></span><span class="am-cell a3"></span><span class="am-cell a4"></span><span class="am-cell a3"></span><span class="am-cell a2"></span><span class="am-cell a1"></span>
+              <span class="am-cell a1"></span><span class="am-cell a2"></span><span class="am-cell a2"></span><span class="am-cell a2"></span><span class="am-cell a1"></span><span class="am-cell a1"></span>
+            </div>
+            <div class="am-copy"><b>深色 = 高注意力。</b>框出的区域注意力高，局部扰动引起的损失变化也更大；注意力图因此可作为“攻击优先级”，而不是解释结论。</div>
+          </div>
+          <div class="take-box"><b>边界：</b>这是相关性证据，不是因果解释；逐层算相关并取最高层，避免跨层平均稀释信号；注意力图只用于区域排序，不修改模型参数或目标损失。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Evidence · 区域注意力 vs. 损失敏感度</div>
+          <div class="card-h">高注意力区域更“值钱”</div>
+          <div class="scatter-wrap">
+            <svg viewBox="0 0 520 290" preserveAspectRatio="xMidYMid meet">
+              <!-- axes -->
+              <line x1="56" y1="246" x2="500" y2="246" stroke="#cccbc8" stroke-width="1"/>
+              <line x1="56" y1="246" x2="56" y2="20" stroke="#cccbc8" stroke-width="1"/>
+              <line x1="56" y1="198" x2="500" y2="198" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <line x1="56" y1="150" x2="500" y2="150" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <line x1="56" y1="102" x2="500" y2="102" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <line x1="56" y1="54" x2="500" y2="54" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <!-- y labels -->
+              <text x="48" y="250" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">0</text>
+              <text x="48" y="202" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.01</text>
+              <text x="48" y="154" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.02</text>
+              <text x="48" y="106" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.03</text>
+              <text x="48" y="58" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.04</text>
+              <!-- x labels -->
+              <text x="56" y="264" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">.05</text>
+              <text x="167" y="264" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">.10</text>
+              <text x="278" y="264" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">.15</text>
+              <text x="389" y="264" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">.20</text>
+              <text x="500" y="264" text-anchor="middle" font-family="monospace" font-size="9" fill="#87867f">.25</text>
+              <text x="278" y="282" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#87867f">区域平均注意力 M_r（crop 内）</text>
+              <text x="14" y="138" transform="rotate(-90 14 138)" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#87867f">|ΔL_r|（一步局部扰动）</text>
+              <!-- regression line -->
+              <line x1="76" y1="212" x2="477" y2="32" stroke="#c6613f" stroke-width="2" stroke-dasharray="5 4"/>
+              <!-- scatter points (illustrative cloud; statistics from paper Fig. 2) -->
+              <g fill="#d97757" opacity=".82">
+                <circle cx="76" cy="194" r="4.2"/><circle cx="99" cy="206" r="4.2"/><circle cx="110" cy="176" r="4.2"/><circle cx="132" cy="188" r="4.2"/><circle cx="143" cy="158" r="4.2"/>
+                <circle cx="165" cy="170" r="4.2"/><circle cx="176" cy="134" r="4.2"/><circle cx="199" cy="152" r="4.2"/><circle cx="210" cy="122" r="4.2"/><circle cx="232" cy="146" r="4.2"/>
+                <circle cx="243" cy="110" r="4.2"/><circle cx="265" cy="128" r="4.2"/><circle cx="277" cy="92" r="4.2"/><circle cx="299" cy="116" r="4.2"/><circle cx="310" cy="80" r="4.2"/>
+                <circle cx="332" cy="104" r="4.2"/><circle cx="343" cy="62" r="4.2"/><circle cx="365" cy="86" r="4.2"/><circle cx="377" cy="50" r="4.2"/><circle cx="399" cy="74" r="4.2"/>
+                <circle cx="410" cy="38" r="4.2"/><circle cx="432" cy="62" r="4.2"/><circle cx="443" cy="26" r="4.2"/><circle cx="466" cy="50" r="4.2"/><circle cx="477" cy="32" r="4.2"/>
+              </g>
+              <text x="490" y="42" text-anchor="end" font-family="sans-serif" font-size="9" font-style="italic" fill="#c6613f">线性拟合</text>
+              <text x="70" y="28" font-family="monospace" font-size="9" fill="#87867f">趋势示意 · 统计量取自论文 Fig. 2</text>
+            </svg>
+          </div>
+          <div class="stat-row">
+            <div class="stat-chip"><div class="sk-v">0.486</div><div class="sk-k">Pearson r</div></div>
+            <div class="stat-chip"><div class="sk-v">0.491</div><div class="sk-k">Spearman ρ</div></div>
+            <div class="stat-chip"><div class="sk-v">1,000</div><div class="sk-k">区域样本 N</div></div>
+          </div>
+          <div class="note-strip" style="margin-top:9px;">
+            <div class="rule"></div>
+            <div><b>跨模型 / 跨层：</b>多数层为正相关。论文按最高相关层提取注意力图：Qwen3-VL-8B 取第 29 层，LLaVA-7B 取第 17 层，LLaVA-13B 取第 6 层。Qwen3-VL-8B 的注意力–损失相关性最强，因此作为默认提取器。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S5 Observation 2 ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">04 / Mechanism II</span>
+        <h1 class="h-1">观察 2：打掉热点，注意力会流向“次显著”区域</h1>
+      </div>
+      <p class="lead">把扰动限制在热点 H，softmax 的归一化会让非热点区域的注意力按原注意力比例放大。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Toy Example · 三个区域，一次热点扰动</div>
+          <div class="card-h">释放的注意力不会平均分配</div>
+          <div class="toy-group">
+            <div class="tg-title">Before · 扰动前注意力质量</div>
+            <div class="toy-line"><span class="tl-name">H <small>热点</small></span><div class="tl-track"><div class="tl-fill" style="width:100%"></div></div><span class="tl-val">0.60</span></div>
+            <div class="toy-line"><span class="tl-name">R₂ <small>次显著</small></span><div class="tl-track"><div class="tl-fill mid" style="width:41.7%"></div></div><span class="tl-val">0.25</span></div>
+            <div class="toy-line"><span class="tl-name">R₃ <small>冷区</small></span><div class="tl-track"><div class="tl-fill cold" style="width:25%"></div></div><span class="tl-val">0.15</span></div>
+          </div>
+          <div class="factor-strip">攻击 H：Δ<sub>H</sub> = 0.30 &nbsp;→&nbsp; 放大因子 = 1 + <span class="frac"><span class="num">Δ<sub>H</sub></span><span class="den">1 − m<sub>H</sub></span></span> = 1 + <span class="frac"><span class="num">0.30</span><span class="den">0.40</span></span> = <b>1.75</b></div>
+          <div class="toy-group">
+            <div class="tg-title">After · 扰动后注意力质量</div>
+            <div class="toy-line"><span class="tl-name">H <small>热点</small></span><div class="tl-track"><div class="tl-fill" style="width:50%"></div></div><span class="tl-val">0.30</span></div>
+            <div class="toy-line"><span class="tl-name">R₂ <small>次显著</small></span><div class="tl-track"><div class="tl-fill mid" style="width:72.9%"></div></div><span class="tl-val">0.4375</span></div>
+            <div class="toy-line"><span class="tl-name">R₃ <small>冷区</small></span><div class="tl-track"><div class="tl-fill cold" style="width:43.8%"></div></div><span class="tl-val">0.2625</span></div>
+          </div>
+          <div class="toy-verdict"><b>读数：</b>R₂ 增量 +0.1875，R₃ 增量 +0.1125；比例 = 0.25 : 0.15 = 1.67。原本更显著的 R₂ 按比例拿到更多释放的注意力——所以下一站应是 R₂，而不是停在 H 或随机跳走。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Why Softmax Gives an Order</div>
+          <div class="obs-formula">
+            a<sub>i</sub> = softmax(z)<sub>i</sub>，&nbsp; m<sub>S</sub> = Σ<sub>i∈S</sub> a<sub>i</sub>，&nbsp; ā<sub>S</sub> = m<sub>S</sub> / |S|<br>
+            ā′<sub>R</sub> − ā<sub>R</sub> ≈ ā<sub>R</sub> · <span class="frac"><span class="num">Δ<sub>H</sub></span><span class="den">1 − m<sub>H</sub></span></span> ∝ ā<sub>R</sub>，&nbsp; R ⊂ V \ H
+            <div class="of-note"><b>局部效应近似：</b>扰动限制在 H 内时，假设 H 外 logits（注意力打分）近似不变（δ<sub>j</sub> ≈ 0, j ∉ H）。此时 softmax 的归一化常数变大，非热点权重按同一比例放大，增量与扰动前的区域平均注意力成正比。</div>
+          </div>
+          <div class="ev-list">
+            <div class="ev-item"><div><div class="ev-v">r = 0.409</div><div class="ev-k">p = 2×10⁻⁷⁰</div></div><div class="ev-d"><b>预测 vs. 实际：</b>非热点区域平均注意力变化的跨样本相关；预测值由上式给出，实际值由攻击后重算注意力得到。</div></div>
+            <div class="ev-item"><div><div class="ev-v">r ≈ 0</div><div class="ev-k">p &gt; 0.5</div></div><div class="ev-d"><b>随机区域对照：</b>把热点 H 换成随机区域后，预测–实际相关消失，说明重分配方向是热点局部扰动特有的。</div></div>
+            <div class="ev-item"><div><div class="ev-v">2.47×</div><div class="ev-k">R₂ vs R₃</div></div><div class="ev-d"><b>下一站更显著：</b>攻击热点后，次显著区域 R₂ 的注意力增量是冷区 R₃ 的 2.47 倍（论文 Table 5）。</div></div>
+          </div>
+          <div class="neg-note"><b>负对照（E.3）：</b>随机攻击也会降低 H 的注意力，但释放的注意力主要流向冷区，分布弥散；只有“把扰动限制在 H 内”才会优先抬升次显著区域。因此需要的是<b>局部热点扰动 + 按序推进</b>，而不只是“让热点掉下来”。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S6 Method ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">05 / Method</span>
+        <h1 class="h-1">SAGA：先排好热点顺序，再逐段优化</h1>
+      </div>
+      <p class="lead">只改“更新支持集”（update support）——不动代理损失，不访问目标模型。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="pipe-wrap">
+        <div class="pipe-steps">
+          <div class="pipe-step">
+            <div class="ps-n">STEP 01 · ONCE</div>
+            <div class="ps-t">注意力提取</div>
+            <div class="ps-d">开源 LVLM F（默认 <b>Qwen3-VL-8B</b>）用 prompt “Describe this image.” 描述原图，取跨模态注意力图 M；<b>优化前提取一次，之后固定不变</b>。</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <div class="ps-n">STEP 02 · BEFORE OPT</div>
+            <div class="ps-t">阶段式热点构建</div>
+            <div class="ps-d">共 N=10 阶段，第 n 阶段候选面积 a<sub>n</sub>=n/N；取注意力前 a<sub>n</sub> 的 patch，选区域注意力最高的 <b>k=3</b> 个 hotspot；两两 <b>IoU（交并比）&lt; τ=0.3</b>；得到 k×N 个有序热点。</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <div class="ps-n">STEP 03 · DURING OPT</div>
+            <div class="ps-t">阶段式区域排序</div>
+            <div class="ps-d">总迭代 E；每个 hotspot 分配 <b>E/(kN)</b> 次迭代；在当前 hotspot 内随机采样局部子区域；梯度更新只作用于该 hotspot 内。</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step">
+            <div class="ps-n">STEP 04 · UPDATE</div>
+            <div class="ps-t">优化与 L∞ 投影</div>
+            <div class="ps-d">3 个 CLIP 代理集成；最大化图像–目标文本余弦相似度；每步后投影回 L∞ 球（<b>ε=16/255</b>，步长 1/255，300 epochs）。</div>
+          </div>
+        </div>
+      </div>
+      <div class="method-bottom">
+        <div class="card">
+          <div class="card-cap">Stage-wise Hotspot Sequence · 由集中到扩展</div>
+          <div class="stage-row">
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:12px"></div><div class="stage-lbl">S1</div></div>
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:22px"></div><div class="stage-lbl">S2</div></div>
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:32px"></div><div class="stage-lbl">S3</div></div>
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:42px"></div><div class="stage-lbl">S4</div></div>
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:52px"></div><div class="stage-lbl">S5</div></div>
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:62px"></div><div class="stage-lbl">S6</div></div>
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:72px"></div><div class="stage-lbl">S7</div></div>
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:82px"></div><div class="stage-lbl">S8</div></div>
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:92px"></div><div class="stage-lbl">S9</div></div>
+            <div class="stage-col"><div class="stage-dots"><span class="stage-dot"></span><span class="stage-dot"></span><span class="stage-dot"></span></div><div class="stage-bar" style="height:102px"></div><div class="stage-lbl">S10</div></div>
+          </div>
+          <div class="stage-cap"><b>读法：</b>每列 3 个点 = 每阶段 3 个 hotspot（k=3）；柱高 = 候选面积比例 a<sub>n</sub>=n/10；顺序 = 先高注意力、再逐步扩展到更宽的次显著区域。每个热点分到相同迭代预算 E/(kN)。</div>
+        </div>
+        <div class="card">
+          <div class="card-cap">Optimization · 代理损失不变</div>
+          <div class="opt-formula">
+            L(x<sup>r</sup><sub>adv</sub>, y<sub>targ</sub>) = <span class="frac"><span class="num">1</span><span class="den">S</span></span> Σ<sub>i=1</sub><sup>S</sup> cos( f<sup>i</sup><sub>img</sub>(x<sup>r</sup><sub>adv</sub>), f<sup>i</sup><sub>txt</sub>(y<sub>targ</sub>) )
+            <div class="of-sub">S = 3 个代理：CLIP（图文对比模型）ViT-B/16、ViT-B/32、ViT-g-14。x<sup>r</sup><sub>adv</sub> 是当前 hotspot 内随机裁剪得到的局部视图。</div>
+          </div>
+          <div class="opt-list">
+            <div class="opt-item"><b>更新</b><span>在调度到的 hotspot R<sub>n,j</sub> 内做梯度上升；每步后 x<sub>adv</sub> ← Π<sub>B∞(x_orig, ε)</sub>(x<sub>adv</sub> + η∇L)。</span></div>
+            <div class="opt-item"><b>不变</b><span>代理损失、目标文本 y<sub>targ</sub>、扰动预算 ε 都与基线一致；只改“哪些区域参与更新、按什么顺序”。</span></div>
+            <div class="opt-item"><b>黑盒</b><span>目标 LVLM 只提供输入→输出查询；不需要目标参数、梯度或注意力图。固定注意力图也不随优化更新。</span></div>
+          </div>
+          <div class="note-strip" style="margin-top:9px;">
+            <div class="rule"></div>
+            <div><b>兼容性：</b>SAGA 是叠在标准迁移攻击上的“区域调度器”，可替换任意局部更新目标；论文的代理目标与 M-Attack / FOA-Attack 保持一致，以隔离区域排序的贡献。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S7 Ablations ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">06 / Ablations</span>
+        <h1 class="h-1">两个组件缺一不可：选得准，还要排得对</h1>
+      </div>
+      <p class="lead">同一注意力图、同一预算下逐项拆解：区域选择、区域排序、注意力提取器与超参。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="abl-grid">
+        <div class="card abl-card">
+          <div class="card-cap">A · Region Selection</div>
+          <div class="abl-title">热点 vs. 随机 vs. 冷区</div>
+          <div class="abl-sub">同一阶段式调度，只换区域选择策略；指标为 ASR（%）。</div>
+          <div class="mini-chart">
+            <svg viewBox="0 0 320 210" preserveAspectRatio="xMidYMid meet">
+              <line x1="36" y1="176" x2="308" y2="176" stroke="#cccbc8" stroke-width="1"/>
+              <line x1="36" y1="131" x2="308" y2="131" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <line x1="36" y1="87" x2="308" y2="87" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <line x1="36" y1="42" x2="308" y2="42" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <text x="30" y="180" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">0</text>
+              <text x="30" y="135" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">20</text>
+              <text x="30" y="91" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">40</text>
+              <text x="30" y="46" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">60</text>
+              <!-- Gemini 2.5: 51.8, 47.2, 46.2 -->
+              <rect x="56" y="60.6" width="24" height="115.4" rx="3" fill="#d97757"/>
+              <rect x="86" y="70.8" width="24" height="105.2" rx="3" fill="#b0aea5"/>
+              <rect x="116" y="73.1" width="24" height="102.9" rx="3" fill="#e3dacc" stroke="#87867f" stroke-width=".7"/>
+              <text x="68" y="55" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#c6613f">51.8</text>
+              <text x="98" y="65" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#3d3d3a">47.2</text>
+              <text x="128" y="68" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#3d3d3a">46.2</text>
+              <text x="98" y="198" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="600" fill="#141413">Gemini-2.5-Flash</text>
+              <!-- Qwen3-VL-235B: 64.8, 62.9, 60.5 -->
+              <rect x="190" y="31.6" width="24" height="144.4" rx="3" fill="#d97757"/>
+              <rect x="220" y="35.8" width="24" height="140.2" rx="3" fill="#b0aea5"/>
+              <rect x="250" y="41.2" width="24" height="134.8" rx="3" fill="#e3dacc" stroke="#87867f" stroke-width=".7"/>
+              <text x="202" y="26" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#c6613f">64.8</text>
+              <text x="232" y="30" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#3d3d3a">62.9</text>
+              <text x="262" y="36" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#3d3d3a">60.5</text>
+              <text x="232" y="198" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="600" fill="#141413">Qwen3-VL-235B</text>
+            </svg>
+          </div>
+          <div class="mini-legend">
+            <span><i class="lg-dot" style="background:#d97757"></i>Hotspot</span>
+            <span><i class="lg-dot" style="background:#b0aea5"></i>Random</span>
+            <span><i class="lg-dot" style="background:#e3dacc;border:1px solid #87867f"></i>Coldspot</span>
+          </div>
+          <div class="abl-note">热点始终最好；但只换区域选择时，差距相对有限（Gemini +5.6 pt；Qwen +4.3 pt）。<b>排序的贡献更大</b>（见 B）。</div>
+        </div>
+        <div class="card abl-card">
+          <div class="card-cap">B · Region Sequencing</div>
+          <div class="abl-title">单阶段 vs. 阶段式序列</div>
+          <div class="abl-sub">两者用同一张初始注意力图；单阶段把全部预算花在最初热点。</div>
+          <div class="mini-chart">
+            <svg viewBox="0 0 320 210" preserveAspectRatio="xMidYMid meet">
+              <line x1="34" y1="176" x2="308" y2="176" stroke="#cccbc8" stroke-width="1"/>
+              <line x1="34" y1="131" x2="308" y2="131" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <line x1="34" y1="87" x2="308" y2="87" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <line x1="34" y1="42" x2="308" y2="42" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+              <text x="28" y="180" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">0</text>
+              <text x="28" y="135" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.2</text>
+              <text x="28" y="91" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.4</text>
+              <text x="28" y="46" text-anchor="end" font-family="monospace" font-size="9" fill="#87867f">.6</text>
+              <!-- Llama 4: .38 / .46 -->
+              <rect x="38" y="91.3" width="22" height="84.7" rx="3" fill="#b0aea5"/>
+              <rect x="64" y="73.5" width="22" height="102.5" rx="3" fill="#d97757"/>
+              <text x="75" y="68" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#c6613f">.46</text>
+              <text x="64" y="198" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#141413">Llama 4</text>
+              <!-- Grok: .42 / .59 -->
+              <rect x="104" y="82.4" width="22" height="93.6" rx="3" fill="#b0aea5"/>
+              <rect x="130" y="44.5" width="22" height="131.5" rx="3" fill="#d97757"/>
+              <text x="141" y="39" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#c6613f">.59</text>
+              <text x="130" y="198" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#141413">Grok 4</text>
+              <!-- Gemini 2.5: .31 / .52 -->
+              <rect x="170" y="106.9" width="22" height="69.1" rx="3" fill="#b0aea5"/>
+              <rect x="196" y="60.1" width="22" height="115.9" rx="3" fill="#d97757"/>
+              <text x="207" y="55" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#c6613f">.52</text>
+              <text x="196" y="198" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#141413">Gemini 2.5</text>
+              <!-- GPT-5 mini: .29 / .42 -->
+              <rect x="236" y="111.4" width="22" height="64.6" rx="3" fill="#b0aea5"/>
+              <rect x="262" y="82.4" width="22" height="93.6" rx="3" fill="#d97757"/>
+              <text x="273" y="77" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#c6613f">.42</text>
+              <text x="262" y="198" text-anchor="middle" font-family="sans-serif" font-size="8.5" fill="#141413">GPT-5 mini</text>
+            </svg>
+          </div>
+          <div class="mini-legend">
+            <span><i class="lg-dot" style="background:#b0aea5"></i>Single-stage</span>
+            <span><i class="lg-dot" style="background:#d97757"></i>SAGA（stage-wise）</span>
+          </div>
+          <div class="abl-note">去掉阶段序列后，四个目标的 ASR 全部下降；<b>平均 0.35 → 0.49</b>（+14 pt）。注意力只负责“起点”，排序才决定后续预算去向。</div>
+        </div>
+        <div class="card abl-card">
+          <div class="card-cap">C · Extractor &amp; Hyperparams</div>
+          <div class="abl-title">提取器、N 与 k 的消融</div>
+          <div class="abl-sub">Qwen3-VL-8B 注意力最好；集成三图并未带来增益。</div>
+          <div class="ab-section">阶段数 N（k=3）· 平均 ASR</div>
+          <div class="ab-row"><span class="ab-k">N=5</span><div class="ab-track"><div class="ab-fill" style="width:86%"></div></div><span class="ab-v">.43</span></div>
+          <div class="ab-row best"><span class="ab-k">N=10</span><div class="ab-track"><div class="ab-fill best" style="width:98%"></div></div><span class="ab-v">.49</span></div>
+          <div class="ab-row"><span class="ab-k">N=30</span><div class="ab-track"><div class="ab-fill" style="width:92%"></div></div><span class="ab-v">.46</span></div>
+          <div class="ab-section">每阶段热点数 k（N=10）· 平均 ASR</div>
+          <div class="ab-row"><span class="ab-k">k=1</span><div class="ab-track"><div class="ab-fill" style="width:84%"></div></div><span class="ab-v">.42</span></div>
+          <div class="ab-row best"><span class="ab-k">k=3</span><div class="ab-track"><div class="ab-fill best" style="width:98%"></div></div><span class="ab-v">.49</span></div>
+          <div class="ab-row"><span class="ab-k">k=5</span><div class="ab-track"><div class="ab-fill" style="width:92%"></div></div><span class="ab-v">.46</span></div>
+          <div class="ext-note"><b>提取器排序：</b>Qwen3-VL-8B &gt; LLaVA-13B &gt; LLaVA-7B；三图平均集成不优于单用 Qwen3-VL-8B。开源目标上，同家族提取器略有额外增益（如 LLaVA-7B 目标：LLaVA-13B 注意力 0.71 vs. Qwen3-VL-8B 0.67）。</div>
+        </div>
+      </div>
+      <div class="note-strip">
+        <div class="rule"></div>
+        <div><b>一句话：</b>注意力负责“先打哪”，阶段式序列负责“接下来打哪”。只选热点不排序（B 的单阶段）或只排序不选热点（A 的 random / coldspot）都会损失性能。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S8 Results ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">07 / Results</span>
+        <h1 class="h-1">十个目标模型，ASR 与 AvgSim 全部第一</h1>
+      </div>
+      <p class="lead">5 个闭源 + 5 个开源目标；所有方法共用相同 3 个 CLIP 代理、相同 ε 与迭代预算。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="res-grid">
+        <div class="card res-table-wrap">
+          <table class="res-table">
+            <thead>
+              <tr><th>目标模型</th><th>M-Attack</th><th>FOA-Attack</th><th>SAGA</th><th>相对提升</th></tr>
+            </thead>
+            <tbody>
+              <tr class="sec"><td colspan="5">Closed-source · 闭源</td></tr>
+              <tr><td class="label">Gemini-2.5-Flash</td><td>.36</td><td>.35</td><td class="saga">.52</td><td class="gain">+44%</td></tr>
+              <tr><td class="label">Gemini-3-Pro</td><td>.22</td><td>.25</td><td class="saga">.35</td><td class="gain">+40%</td></tr>
+              <tr><td class="label">GPT-4.1</td><td>.57</td><td>.62</td><td class="saga">.68</td><td class="gain">+10%</td></tr>
+              <tr><td class="label">GPT-5 mini</td><td>.35</td><td>.36</td><td class="saga">.42</td><td class="gain">+17%</td></tr>
+              <tr><td class="label">Grok 4 Fast</td><td>.44</td><td>.45</td><td class="saga">.59</td><td class="gain">+31%</td></tr>
+              <tr class="sec"><td colspan="5">Open-source · 开源</td></tr>
+              <tr><td class="label">LLaVA-1.5-7B</td><td>.62</td><td>.65</td><td class="saga">.67</td><td class="gain small">+3%</td></tr>
+              <tr><td class="label">Gemma-3-4B-it</td><td>.17</td><td>.18</td><td class="saga">.25</td><td class="gain">+39%</td></tr>
+              <tr><td class="label">Llama 4 Maverick</td><td>.41</td><td>.42</td><td class="saga">.46</td><td class="gain">+10%</td></tr>
+              <tr><td class="label">Qwen3-VL-30B</td><td>.52</td><td>.53</td><td class="saga">.57</td><td class="gain small">+8%</td></tr>
+              <tr><td class="label">Qwen3-VL-235B</td><td>.57</td><td>.62</td><td class="saga">.65</td><td class="gain small">+5%</td></tr>
+            </tbody>
+          </table>
+          <div class="res-note"><b>指标：</b>ASR = LLM 裁判（gpt-oss-20b）给出的相似度 &gt; 0.5 的比例；AvgSim = 平均相似度。X-Transfer / AnyAttack 的 ASR 仅 0.00–0.07，未列入表中。<b>数据：</b>1,000 张 NIPS 2017 图像（224×224）；目标描述由 Qwen3-VL-8B-Instruct 从 MSCOCO 验证集图像生成。</div>
+        </div>
+        <div class="res-side">
+          <div class="res-card dark">
+            <div class="rc-v">10 / 10</div>
+            <div class="rc-k">ASR 第一；AvgSim 同样 10/10 第一</div>
+            <div class="rc-d">不是只赢一两个模型：闭源与开源目标全部领先。</div>
+          </div>
+          <div class="res-card">
+            <div class="rc-v">+44%</div>
+            <div class="rc-k">Gemini-2.5-Flash 相对最强基线</div>
+            <div class="rc-d">0.52 vs. 0.36；Gemini-3-Pro 也提升 40%（0.35 vs. 0.25）。</div>
+          </div>
+          <div class="res-card">
+            <div class="rc-v">1 次提取</div>
+            <div class="rc-k">注意力只来自 1 个开源 LVLM</div>
+            <div class="rc-d">Qwen3-VL-8B 的固定注意力图，迁移到 10 个目标；目标模型零访问。</div>
+          </div>
+          <div class="res-card">
+            <div class="rc-v">同代理</div>
+            <div class="rc-k">3 个 CLIP 代理完全相同</div>
+            <div class="rc-d">与 M-Attack / FOA-Attack 共用代理与预算，增益来自区域排序而非代理容量。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S9 Efficiency & Mechanism ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">08 / Why It Works</span>
+        <h1 class="h-1">不是把图改得更狠，而是把预算花得更准</h1>
+      </div>
+      <p class="lead">相同 ε=16/255 下，SAGA 攻击更强，同时六项不可见性指标全部更好。</p>
+    </div>
+    <div class="free-body free-cols-2 stagger">
+      <div class="free-col">
+        <div class="card">
+          <div class="card-cap">Imperceptibility · 六项指标全部最优</div>
+          <div class="card-h">攻击更强，像素与感知失真反而更小</div>
+          <table class="imp-table">
+            <thead><tr><th>指标（箭头=越优）</th><th>M-Attack</th><th>FOA-Attack</th><th>SAGA</th></tr></thead>
+            <tbody>
+              <tr><td class="label">l₁ ↓</td><td>.0317</td><td>.0321</td><td class="saga">.0269</td></tr>
+              <tr><td class="label">l₂ ↓</td><td>.0372</td><td>.0376</td><td class="saga">.0330</td></tr>
+              <tr><td class="label">SSIM ↑</td><td>.7417</td><td>.7387</td><td class="saga">.7823</td></tr>
+              <tr><td class="label">PSNR ↑</td><td>28.59</td><td>28.51</td><td class="saga">29.65</td></tr>
+              <tr><td class="label">LPIPS ↓</td><td>.2279</td><td>.2288</td><td class="saga">.1965</td></tr>
+              <tr><td class="label">BRISQUE ↓</td><td>26.84</td><td>26.71</td><td class="saga">22.51</td></tr>
+            </tbody>
+          </table>
+          <div class="imp-note"><b>怎么读：</b>l₁ / l₂ 越小，像素改动越少；SSIM / PSNR 越大，重建质量越好；LPIPS 越小，感知特征越接近原图；BRISQUE 越小，图像越自然。SAGA 不是靠“更明显的扰动”换 ASR——它在所有六项上同时更好。</div>
+          <div class="why-box" style="margin-top:10px;"><b>三点解读：</b>① 同样 ε 下 ASR 更高、失真更小 → 预算没有浪费在无关像素；② 饱和度更低 → 更少像素触顶也能成功；③ 特征变化更小却与成功显著相关 → 是“有目标的改变”，不是“把特征毁掉”。</div>
+        </div>
+      </div>
+      <div class="free-col">
+        <div class="eff-side">
+          <div class="card eff-card">
+            <div class="card-cap">Budget Efficiency · 预算饱和度</div>
+            <div class="card-h" style="font-size:13px;margin-bottom:4px;">饱和度 = 平均每像素已用预算比例</div>
+            <div class="opt-formula" style="font-size:11px;padding:7px 10px;">饱和度 = <span class="frac"><span class="num">1</span><span class="den">|P|</span></span> Σ<sub>p∈P</sub> min( |δ<sub>p</sub>| / ε, 1 )，&nbsp; δ<sub>p</sub> = x<sub>adv,p</sub> − x<sub>orig,p</sub></div>
+            <div class="sat-chart2">
+              <svg viewBox="0 0 380 112" preserveAspectRatio="xMidYMid meet">
+                <line x1="34" y1="90" x2="366" y2="90" stroke="#cccbc8" stroke-width="1"/>
+                <line x1="34" y1="60" x2="366" y2="60" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+                <line x1="34" y1="30" x2="366" y2="30" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+                <text x="28" y="94" text-anchor="end" font-family="monospace" font-size="8" fill="#87867f">0</text>
+                <text x="28" y="64" text-anchor="end" font-family="monospace" font-size="8" fill="#87867f">.2</text>
+                <text x="28" y="34" text-anchor="end" font-family="monospace" font-size="8" fill="#87867f">.4</text>
+                <text x="36" y="106" font-family="monospace" font-size="8" fill="#87867f">0</text>
+                <text x="200" y="106" text-anchor="middle" font-family="monospace" font-size="8" fill="#87867f">150</text>
+                <text x="364" y="106" text-anchor="end" font-family="monospace" font-size="8" fill="#87867f">300 epoch</text>
+                <polyline points="38,88 62,62 86,48 130,40 205,35 360,33" fill="none" stroke="#b0aea5" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 4"/>
+                <polyline points="38,88 68,58 92,44 136,36 210,31 360,29" fill="none" stroke="#87867f" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 4"/>
+                <polyline points="38,88 75,76 118,68 175,60 245,54 360,49" fill="none" stroke="#d97757" stroke-width="2.6" stroke-linecap="round"/>
+                <text x="358" y="24" text-anchor="end" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#87867f">M / FOA</text>
+                <text x="358" y="62" text-anchor="end" font-family="sans-serif" font-size="8.5" font-weight="700" fill="#c6613f">SAGA</text>
+              </svg>
+            </div>
+            <div class="sat-cap"><b>论文 Fig. 5：</b>SAGA 上升更平缓、最终饱和比例更低，但 ASR 更高 → 效果来自“结构化分配”，不是更强扰动。曲线为趋势示意。</div>
+          </div>
+          <div class="card eff-card">
+            <div class="card-cap">Mechanism · 特征变化与攻击成功</div>
+            <div class="fd-row"><span>CLIP 特征距离</span><b>M .4922</b><b>FOA .4957</b><b class="best">SAGA .4848</b></div>
+            <div class="corr-row"><span class="cr-name">M-Attack</span><div class="corr-track"><div class="corr-fill" style="width:27%"></div></div><span class="cr-val">r=.041<br>n.s.</span></div>
+            <div class="corr-row"><span class="cr-name">FOA-Attack</span><div class="corr-track"><div class="corr-fill" style="width:37%"></div></div><span class="cr-val">r=.055<br>n.s.</span></div>
+            <div class="corr-row"><span class="cr-name">SAGA</span><div class="corr-track"><div class="corr-fill best" style="width:79%"></div></div><span class="cr-val"><b>r=.118</b><br>p&lt;.001</span></div>
+            <div class="mech-note"><b>不是“把特征毁掉”：</b>SAGA 的特征变化最小；只有它的特征变化与攻击成功显著正相关（p&lt;.001），两个基线特征变化更大却无显著相关（p=.191 / .080）。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S10 Closing ============ -->
+  <section class="slide s-close">
+    <div class="close-left">
+      <div class="chrome-min"><span>Closing</span><span>SAGA</span></div>
+      <div class="manifesto stagger">
+        <div class="meta">Take the message home</div>
+        <h2>先选热点<br>再排顺序</h2>
+        <div class="sub">SAGA 把局部对抗攻击从“随机裁剪”推进到“按注意力排序的区域预算分配”：不访问目标模型，也能跨 10 个 LVLM 迁移。</div>
+      </div>
+      <div class="sig"><span>Stage-wise Attention-Guided Attack · NeurIPS 2026</span><span>arXiv:2602.04356v2</span></div>
+    </div>
+    <div class="close-right">
+      <div class="chrome-min"><span>Takeaways</span><span>03 Points</span></div>
+      <div class="takeaways stagger">
+        <div class="take-item"><div class="num">01</div><div><h3>问题：L∞ 下，预算分配决定攻击效率</h3><p>每个像素都有固定额度；随机局部攻击既没有识别脆弱区域，也没有规定后续更新顺序，容易提前饱和。</p></div></div>
+        <div class="take-item"><div class="num">02</div><div><h3>方法：固定注意力图 → 阶段式热点序列</h3><p>从开源 LVLM 提取一次注意力，按 N=10 阶段、每阶段 k=3 个热点（IoU&lt;0.3）排序；逐热点局部更新，代理损失与 L∞ 投影不变。</p></div></div>
+        <div class="take-item"><div class="num">03</div><div><h3>结果：更强，也更不显眼</h3><p>10/10 目标 ASR 与 AvgSim 第一；六项不可见性指标全部最好；消融显示“选区域”和“排顺序”都不可少。</p></div></div>
+      </div>
+      <div class="foot"><span class="lim"><b>局限：</b>需要至少一个可提取注意力的开源 LVLM；跨家族注意力可迁移，但同家族提取器在开源目标上略优；DPS 等防御下性能下降，EOT 可提升鲁棒性。</span><br>→ 代码：github.com/jaehyun-kwak/SAGA ｜ 论文：arXiv:2602.04356v2</div>
+    </div>
+  </section>
+
+  <div class="nav-dots" id="dots"></div>
+</div>
+<script>
+(function(){
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var canvas=document.getElementById('canvas');
+  var dotsBox=document.getElementById('dots');
+  var pageNo=document.getElementById('pageNo');
+  var cur=-1,N=slides.length;
+
+  function fit(){
+    var s=Math.min(window.innerWidth/1280, window.innerHeight/720)*0.96;
+    canvas.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  window.addEventListener('resize',fit); fit();
+
+  slides.forEach(function(_,i){
+    var b=document.createElement('button');
+    b.setAttribute('aria-label','slide '+(i+1));
+    b.addEventListener('click',function(){go(i);});
+    dotsBox.appendChild(b);
+  });
+  var dots=[].slice.call(dotsBox.children);
+
+  function go(i){
+    if(i<0||i>=N||i===cur)return;
+    if(cur>=0) slides[cur].classList.remove('active');
+    cur=i;
+    slides[cur].classList.add('active');
+    dots.forEach(function(d,k){d.classList.toggle('on',k===cur);});
+    pageNo.textContent=('0'+(cur+1)).slice(-2)+' / '+N;
+    var close=slides[cur].classList.contains('s-close');
+    document.querySelector('.chrome-top').style.opacity=close?0:1;
+    document.querySelector('.chrome-bottom').style.opacity=close?0:1;
+  }
+  slides.forEach(function(s){s.classList.remove('active');});
+  var h=parseInt((location.hash||'').replace('#',''),10);
+  go(h>=1&&h<=N?h-1:0);
+
+  window.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home'){go(0);}
+    else if(e.key==='End'){go(N-1);}
+  });
+
+  var lock=false;
+  window.addEventListener('wheel',function(e){
+    if(lock)return;
+    if(Math.abs(e.deltaY)<24)return;
+    lock=true; setTimeout(function(){lock=false;},650);
+    go(e.deltaY>0?cur+1:cur-1);
+  },{passive:true});
+
+  var tx=null;
+  window.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});
+  window.addEventListener('touchend',function(e){
+    if(tx===null)return;
+    var dx=e.changedTouches[0].clientX-tx; tx=null;
+    if(Math.abs(dx)>48)go(dx<0?cur+1:cur-1);
+  },{passive:true});
+})();
+</script>
+</body>
+</html>
