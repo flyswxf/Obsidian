@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1232" height="280" viewBox="0 0 1232 280" data-layout-contract="readable-v2" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="showcase">
+        <rect width="100%" height="100%" fill="#faf9f5"/>
+        <title id="archify-diagram-title">SAGA 第二步：阶段式热点序列</title>
+        <desc id="archify-diagram-description">从一张固定注意力图，构造 10 阶段 × 3 热点 = 30 个有序区域</desc>
+        <!-- Definitions -->
+        
+<style>
+svg {
+  --grid: #e9edf2;
+  --canvas-dot: #d9dee5;
+  --text: #111827;
+  --text-muted: #5b6474;
+  --text-dim: #9aa3b2;
+  --text-faint: #6b7280;
+  --panel: #ffffff;
+  --panel-border: #e5e7eb;
+  --lane-fill: rgba(248, 250, 252, 0.65);
+  --lane-stroke: #cbd5e1;
+  --arrow: #94a3b8;
+  --arrow-emphasis: #059669;
+  --mask: #ffffff;
+  --frontend-fill: rgba(34, 211, 238, 0.15);
+  --frontend-stroke: #0891b2;
+  --backend-fill: rgba(52, 211, 153, 0.18);
+  --backend-stroke: #059669;
+  --database-fill: rgba(167, 139, 250, 0.2);
+  --database-stroke: #7c3aed;
+  --cloud-fill: rgba(251, 191, 36, 0.18);
+  --cloud-stroke: #d97706;
+  --security-fill: rgba(251, 113, 133, 0.15);
+  --security-stroke: #e11d48;
+  --messagebus-fill: rgba(251, 146, 60, 0.15);
+  --messagebus-stroke: #ea580c;
+  --external-fill: rgba(148, 163, 184, 0.18);
+  --external-stroke: #64748b;
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+text { fill: var(--text); }
+.c-grid { stroke: var(--grid); fill: none; }
+.c-mask { fill: var(--mask); stroke: none; }
+.c-lane { fill: var(--lane-fill); stroke: var(--lane-stroke); stroke-dasharray: 6,6; }
+.c-lane-wash { fill: var(--lane-fill); stroke: none; }
+.c-frontend { fill: var(--frontend-fill); stroke: var(--frontend-stroke); }
+.c-backend { fill: var(--backend-fill); stroke: var(--backend-stroke); }
+.c-database { fill: var(--database-fill); stroke: var(--database-stroke); }
+.c-cloud { fill: var(--cloud-fill); stroke: var(--cloud-stroke); }
+.c-security { fill: var(--security-fill); stroke: var(--security-stroke); }
+.c-messagebus { fill: var(--messagebus-fill); stroke: var(--messagebus-stroke); }
+.c-external { fill: var(--external-fill); stroke: var(--external-stroke); }
+.t-primary { fill: var(--text); }
+.t-muted { fill: var(--text-muted); }
+.t-dim { fill: var(--text-dim); }
+.a-default { stroke: var(--arrow); fill: none; }
+.m-default { fill: var(--arrow); }
+svg .semantic-sigil {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.76;
+  pointer-events: none;
+}
+svg .semantic-sigil > * { vector-effect: non-scaling-stroke; }
+svg .s-frontend { color: var(--frontend-stroke); }
+svg .s-backend { color: var(--backend-stroke); }
+svg .s-database { color: var(--database-stroke); }
+svg .s-cloud { color: var(--cloud-stroke); }
+svg .s-security { color: var(--security-stroke); }
+svg .s-messagebus { color: var(--messagebus-stroke); }
+svg .s-external { color: var(--external-stroke); }
+</style>
+
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-default" />
+          </marker>
+          <marker id="arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+          </marker>
+          <marker id="arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-security" />
+          </marker>
+          <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
+          </marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/>
+          </pattern>
+        </defs>
+
+        <!-- Background Grid -->
+        <rect width="100%" height="100%" fill="url(#grid)" />
+
+        <!-- Swimlanes -->
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="1176" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="74" class="t-dim" font-size="10" font-weight="600">01 / 阶段式构造流程</text>
+
+        <!-- Phase headers -->
+        <line x1="273.79999999999995" y1="35" x2="789.8" y2="35" class="a-default" stroke-width="1.1"/>
+        <rect x="273.79999999999995" y="27" width="516" height="16" rx="4" class="c-mask"/>
+        <text x="531.8" y="39" class="t-muted" font-size="8" font-weight="600" text-anchor="middle">逐阶段放宽候选区并选热点</text>
+        <line x1="884.5999999999999" y1="35" x2="1180.6999999999998" y2="35" class="a-default" stroke-width="1.1"/>
+        <rect x="884.5999999999999" y="27" width="296.0999999999999" height="16" rx="4" class="c-mask"/>
+        <text x="1032.6499999999999" y="39" class="t-muted" font-size="8" font-weight="600" text-anchor="middle">按阶段顺序拼成序列</text>
+
+        <!-- Workflow groups -->
+
+
+        <!-- Edge paths -->
+        <path data-edge-from="attn" data-edge-to="cand" data-edge-label="固定图" data-edge-key="0" data-edge-id="e1" data-composition-routing="workflow-v2-auto" data-edge-role="main" data-composition-points="193,119;239.8,119" d="M 193 119 L 239.8 119" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="cand" data-edge-to="topk" data-edge-label="逐阶段放宽" data-edge-key="1" data-edge-id="e2" data-composition-routing="workflow-v2-auto" data-edge-role="main" data-composition-points="399.8,119;465.79999999999995,119" d="M 399.8 119 L 465.79999999999995 119" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="topk" data-edge-to="iou" data-edge-label="top-3" data-edge-key="2" data-edge-id="e3" data-composition-routing="workflow-v2-auto" data-edge-role="main" data-composition-points="641.8,119;683.8,119" d="M 641.8 119 L 683.8 119" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="iou" data-edge-to="stage" data-edge-label="去重叠" data-edge-key="3" data-edge-id="e4" data-composition-routing="workflow-v2-auto" data-edge-role="main" data-composition-points="803.8,119;850.5999999999999,119" d="M 803.8 119 L 850.5999999999999 119" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="stage" data-edge-to="seq" data-edge-label="n=1..10" data-edge-key="4" data-edge-id="e5" data-composition-routing="workflow-v2-auto" data-edge-role="main" data-composition-points="1010.5999999999999,119;1062.1999999999998,119" d="M 1010.5999999999999 119 L 1062.1999999999998 119" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+
+        <!-- Nodes -->
+        <g id="node-attn" data-node-id="attn" data-node-label="固定注意力图 M" tabindex="0" role="button" aria-label="聚焦固定注意力图 M，Qwen3-VL-8B · 24×24, 阶段式构造流程" aria-pressed="false" data-node-kind="database" data-node-sublabel="Qwen3-VL-8B · 24×24" data-node-context="阶段式构造流程">
+          <title>固定注意力图 M · Qwen3-VL-8B · 24×24 · 阶段式构造流程</title>
+          <rect x="48" y="87" width="145" height="64" rx="6" class="c-mask"/>
+          <rect x="48" y="87" width="145" height="64" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(54 93) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="120.5" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">固定注意力图 M</text>
+          <text data-detail="context" x="120.5" y="125" class="t-muted" font-size="8" text-anchor="middle">Qwen3-VL-8B · 24×24</text>
+        </g>
+
+        <g id="node-cand" data-node-id="cand" data-node-label="取 top-a_n 候选 patch" tabindex="0" role="button" aria-label="聚焦取 top-a_n 候选 patch，a_n = n/N；10% → 100%, 阶段式构造流程 › 逐阶段放宽候选区并选热点" aria-pressed="false" data-node-kind="backend" data-node-sublabel="a_n = n/N；10% → 100%" data-node-context="阶段式构造流程 › 逐阶段放宽候选区并选热点">
+          <title>取 top-a_n 候选 patch · a_n = n/N；10% → 100% · 阶段式构造流程 › 逐阶段放宽候选区并选热点</title>
+          <rect x="239.8" y="87" width="160" height="64" rx="6" class="c-mask"/>
+          <rect x="239.8" y="87" width="160" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(245.8 93) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="319.8" y="119.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">取 top-a_n 候选 patch</text>
+          <text data-detail="context" x="319.8" y="134.1" class="t-muted" font-size="8" text-anchor="middle">a_n = n/N；10% → 100%</text>
+        </g>
+
+        <g id="node-topk" data-node-id="topk" data-node-label="按区域平均注意力选 top-3" tabindex="0" role="button" aria-label="聚焦按区域平均注意力选 top-3，ā_R = m_R / |R|；k=3, 阶段式构造流程 › 逐阶段放宽候选区并选热点" aria-pressed="false" data-node-kind="backend" data-node-sublabel="ā_R = m_R / |R|；k=3" data-node-context="阶段式构造流程 › 逐阶段放宽候选区并选热点">
+          <title>按区域平均注意力选 top-3 · ā_R = m_R / |R|；k=3 · 阶段式构造流程 › 逐阶段放宽候选区并选热点</title>
+          <rect x="465.79999999999995" y="87" width="176" height="64" rx="6" class="c-mask"/>
+          <rect x="465.79999999999995" y="87" width="176" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(471.79999999999995 93) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="553.8" y="119.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">按区域平均注意力选 top-3</text>
+          <text data-detail="context" x="553.8" y="134.1" class="t-muted" font-size="8" text-anchor="middle">ā_R = m_R / |R|；k=3</text>
+        </g>
+
+        <g id="node-iou" data-node-id="iou" data-node-label="IoU 去重" tabindex="0" role="button" aria-label="聚焦IoU 去重，两两 IoU &lt; 0.3, 阶段式构造流程 › 逐阶段放宽候选区并选热点" aria-pressed="false" data-node-kind="security" data-node-sublabel="两两 IoU &lt; 0.3" data-node-context="阶段式构造流程 › 逐阶段放宽候选区并选热点">
+          <title>IoU 去重 · 两两 IoU &lt; 0.3 · 阶段式构造流程 › 逐阶段放宽候选区并选热点</title>
+          <rect x="683.8" y="87" width="120" height="64" rx="6" class="c-mask"/>
+          <rect x="683.8" y="87" width="120" height="64" rx="6" class="c-security" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(689.8 93) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="743.8" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">IoU 去重</text>
+          <text data-detail="context" x="743.8" y="125" class="t-muted" font-size="8" text-anchor="middle">两两 IoU &lt; 0.3</text>
+        </g>
+
+        <g id="node-stage" data-node-id="stage" data-node-label="得到阶段 n 的 3 个热点" tabindex="0" role="button" aria-label="聚焦得到阶段 n 的 3 个热点，H_n = {R_n,1, R_n,2, R_n,3}, 阶段式构造流程 › 按阶段顺序拼成序列" aria-pressed="false" data-node-kind="backend" data-node-sublabel="H_n = {R_n,1, R_n,2, R_n,3}" data-node-context="阶段式构造流程 › 按阶段顺序拼成序列">
+          <title>得到阶段 n 的 3 个热点 · H_n = {R_n,1, R_n,2, R_n,3} · 阶段式构造流程 › 按阶段顺序拼成序列</title>
+          <rect x="850.5999999999999" y="87" width="160" height="64" rx="6" class="c-mask"/>
+          <rect x="850.5999999999999" y="87" width="160" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(856.5999999999999 93) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="930.5999999999999" y="119.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">得到阶段 n 的 3 个热点</text>
+          <text data-detail="context" x="930.5999999999999" y="134.1" class="t-muted" font-size="8" text-anchor="middle">H_n = {R_n,1, R_n,2, R_n,3}</text>
+        </g>
+
+        <g id="node-seq" data-node-id="seq" data-node-label="拼成 30 个热点序列" tabindex="0" role="button" aria-label="聚焦拼成 30 个热点序列，S1 → S2 → … → S10, 阶段式构造流程 › 按阶段顺序拼成序列" aria-pressed="false" data-node-kind="database" data-node-sublabel="S1 → S2 → … → S10" data-node-context="阶段式构造流程 › 按阶段顺序拼成序列">
+          <title>拼成 30 个热点序列 · S1 → S2 → … → S10 · 阶段式构造流程 › 按阶段顺序拼成序列</title>
+          <rect x="1062.1999999999998" y="87" width="145" height="64" rx="6" class="c-mask"/>
+          <rect x="1062.1999999999998" y="87" width="145" height="64" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1068.1999999999998 93) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="1140.6" y="108" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">拼成 30 个热点序列</text>
+          <text data-detail="context" x="1134.6999999999998" y="125" class="t-muted" font-size="8" text-anchor="middle">S1 → S2 → … → S10</text>
+        </g>
+
+        <!-- Edge labels -->
+        <g data-detail="context" data-edge-from="attn" data-edge-to="cand" data-edge-label="固定图" data-edge-key="0" data-edge-id="e1">
+          <rect x="197" y="99" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="216.4" y="109" class="t-edge-default" font-size="8" text-anchor="middle">固定图</text>
+        </g>
+        <g data-detail="context" data-edge-from="cand" data-edge-to="topk" data-edge-label="逐阶段放宽" data-edge-key="1" data-edge-id="e2">
+          <rect x="403.79999999999995" y="99" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="432.79999999999995" y="109" class="t-edge-default" font-size="8" text-anchor="middle">逐阶段放宽</text>
+        </g>
+        <g data-detail="context" data-edge-from="topk" data-edge-to="iou" data-edge-label="top-3" data-edge-key="2" data-edge-id="e3">
+          <rect x="645.8" y="99" width="34" height="14" rx="3" class="c-mask"/>
+          <text x="662.8" y="109" class="t-edge-default" font-size="8" text-anchor="middle">top-3</text>
+        </g>
+        <g data-detail="context" data-edge-from="iou" data-edge-to="stage" data-edge-label="去重叠" data-edge-key="3" data-edge-id="e4">
+          <rect x="807.8" y="99" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="827.1999999999999" y="109" class="t-edge-default" font-size="8" text-anchor="middle">去重叠</text>
+        </g>
+        <g data-detail="context" data-edge-from="stage" data-edge-to="seq" data-edge-label="n=1..10" data-edge-key="4" data-edge-id="e5">
+          <rect x="1014.5999999999999" y="99" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="1036.3999999999999" y="109" class="t-edge-default" font-size="8" text-anchor="middle">n=1..10</text>
+        </g>
+
+        <!-- Legend -->
+        <g data-legend="" data-legend-bridge="">
+          <text x="20" y="180" class="t-primary" font-size="12" font-weight="650">图例</text>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="构造步骤" data-legend-x="20" data-legend-baseline="200" data-legend-width="78">
+            <rect x="20" y="192" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
+            <text x="42" y="200" class="t-muted" font-size="7.5" font-weight="500">构造步骤</text>
+          </g>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="去重约束" data-legend-x="105" data-legend-baseline="200" data-legend-width="78">
+            <rect x="105" y="192" width="14" height="9" rx="2" class="c-security" stroke-width="1"/>
+            <text x="127" y="200" class="t-muted" font-size="7.5" font-weight="500">去重约束</text>
+          </g>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="固定输入 / 序列输出" data-legend-x="190" data-legend-baseline="200" data-legend-width="126">
+            <rect x="190" y="192" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
+            <text x="212" y="200" class="t-muted" font-size="7.5" font-weight="500">固定输入 / 序列输出</text>
+          </g>
+        </g>
+      </svg>
