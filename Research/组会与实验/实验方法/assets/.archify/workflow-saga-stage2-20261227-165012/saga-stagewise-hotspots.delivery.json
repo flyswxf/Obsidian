@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c0a29643-9122-4805-aa11-fcbf354643a7",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Obsidian\\Research\\组会与实验\\实验方法\\assets\\.archify\\workflow-saga-stage2-20261227-165012\\candidate.json",
+  "output": "D:\\Obsidian\\Research\\组会与实验\\实验方法\\assets\\.archify\\workflow-saga-stage2-20261227-165012\\saga-stagewise-hotspots.html",
+  "specification": {
+    "sha256": "3eb557ef5045bc10fcbb54a1d05242d4a2f4aae27916a854dae28e0ad76a86fd",
+    "bytes": 4239
+  },
+  "artifact": {
+    "sha256": "1aa22a4bfaf29e148a69297a65157884b59f44a982136aae8452ba0cc5fff4b7",
+    "bytes": 753461
+  }
+}
