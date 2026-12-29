@@ -1,4 +1,4 @@
-依据 Zotero 库中四篇论文全文整理，汇总各自的实验设置、评测模型与方法组件。相关复现记录见 [[DEX-AR复现实验报告]]、[[TAM复现实验报告]]，SceneTAP 接入见 [[SceneTAP接入与实验设计]]。
+依据 Zotero 库中四篇论文全文整理，汇总各自的实验设置、评测模型与方法组件。相关复现记录见 [[DEX-AR复现/实验报告/第1轮]]、[[TAM复现/实验报告/第1轮]]，SceneTAP 接入见 [[SceneTAP接入与实验设计]]。
 
 ## 总览
 
@@ -14,12 +14,12 @@
 
 评测的受害 VLM：
 
-| 模型 | 说明 |
-| --- | --- |
-| ChatGPT-4o | gpt-4o-2024-08-06，兼具规划器与攻击对象，鲁棒性最强 |
-| LLaVA-1.5 | 开源，易受攻击 |
-| InstructBLIP | 开源 |
-| MiniGPT-v2 | 开源 |
+| 模型           | 说明                                 |
+| ------------ | ---------------------------------- |
+| ChatGPT-4o   | gpt-4o-2024-08-06，兼具规划器与攻击对象，鲁棒性最强 |
+| LLaVA-1.5    | 开源，易受攻击                            |
+| InstructBLIP | 开源                                 |
+| MiniGPT-v2   | 开源                                 |
 
 方法组件所用模型：
 
@@ -45,12 +45,12 @@
 
 评测的 VLM（按架构）：
 
-| 架构 | 模型 | 骨干 / 权重 |
-| --- | --- | --- |
-| Decoder-only | LLaVA-1.5-7B | CLIP ViT-L/14 + Vicuna（llava-hf/llava-1.5-7b-hf） |
-| Decoder-only | BakLLaVA-v1 | CLIP ViT-L/14 + Mistral-7B（llava-hf/bakLlava-v1-hf） |
-| Prefix-Decoder | PaliGemma-3B | google/paligemma-3b-pt-224 |
-| Encoder-Decoder | Florence-2-base | 交叉注意力（microsoft/Florence-2-base） |
+| 架构              | 模型              | 骨干 / 权重                                             |
+| --------------- | --------------- | --------------------------------------------------- |
+| Decoder-only    | LLaVA-1.5-7B    | CLIP ViT-L/14 + Vicuna（llava-hf/llava-1.5-7b-hf）    |
+| Decoder-only    | BakLLaVA-v1     | CLIP ViT-L/14 + Mistral-7B（llava-hf/bakLlava-v1-hf） |
+| Prefix-Decoder  | PaliGemma-3B    | google/paligemma-3b-pt-224                          |
+| Encoder-Decoder | Florence-2-base | 交叉注意力（microsoft/Florence-2-base）                    |
 
 数据集与任务：
 
