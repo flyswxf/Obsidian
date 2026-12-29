@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Artifact Attacks Disrupt Vision Language Models · 论文汇报</title>
+<style>
+/* ============ Anthropic-style tokens ============ */
+:root{
+  --ink:#141413; --ink-mid:#3d3d3a; --canvas:#f0eee6; --card:#faf9f5;
+  --oat:#e3dacc; --manilla:#f5e3c7; --stone:#cccbc8; --cloud:#b0aea5; --cloud-dk:#87867f;
+  --muted:#6b6a63; --clay:#d97757; --clay-dk:#b4532f;
+  --serif:Georgia,'Times New Roman','Noto Serif SC','Source Han Serif SC','Songti SC',serif;
+  --sans:ui-sans-serif,system-ui,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --pad-x:77px; --pad-y:56px; --radius:24px; --radius-sm:12px;
+  --line:#cccbc8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#dcd7cb;overflow:hidden;font-family:var(--serif);color:var(--ink)}
+
+/* ============ canvas: single-layer centering ============ */
+#canvas{
+  position:fixed;top:50%;left:50%;width:1280px;height:720px;
+  transform:translate(-50%,-50%) scale(1);transform-origin:center;
+  background:var(--canvas);flex-shrink:0;
+  box-shadow:0 10px 60px rgba(20,20,19,.20),0 2px 8px rgba(20,20,19,.10);
+  overflow:hidden;
+}
+
+/* ============ chrome (inside canvas, absolute) ============ */
+.chrome-top,.chrome-bottom{
+  position:absolute;left:var(--pad-x);right:var(--pad-x);height:24px;z-index:60;
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--muted);
+  transition:opacity .35s,visibility .35s;
+}
+.chrome-top{top:28px}
+.chrome-bottom{bottom:28px}
+.chrome-top b{font-weight:700;color:var(--ink);letter-spacing:.08em;text-transform:uppercase}
+#pageno{color:var(--ink);font-weight:600;letter-spacing:.08em}
+#canvas.chrome-hidden .chrome-top,#canvas.chrome-hidden .chrome-bottom{opacity:0;visibility:hidden}
+#dots{position:absolute;bottom:33px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:70}
+#dots span{width:7px;height:7px;border-radius:50%;background:var(--stone);cursor:pointer;transition:background .3s,transform .3s}
+#dots span.on{background:var(--clay);transform:scale(1.25)}
+
+/* ============ slides ============ */
+.slide{
+  position:absolute;inset:0;display:grid;
+  padding:var(--pad-y) var(--pad-x);
+  opacity:0;visibility:hidden;
+  transition:opacity .5s cubic-bezier(.2,.7,.2,1),visibility .5s;
+}
+.slide.active{opacity:1;visibility:visible}
+.kicker{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--clay-dk)}
+.h-1{font-family:var(--serif);font-size:56px;font-weight:400;line-height:1.06;color:var(--ink);letter-spacing:-.01em}
+.h-2{font-size:36px;line-height:1.15;color:var(--ink);font-weight:400}
+.lead{font-family:var(--serif);font-size:15px;line-height:1.68;color:var(--ink-mid)}
+.lead b{color:var(--ink);font-weight:600}
+.mono{font-family:var(--mono)}
+.hair{border-top:1px solid var(--line)}
+
+/* stagger entrance */
+.stagger>*{opacity:0;transform:translateY(14px);transition:opacity .55s cubic-bezier(.2,.7,.2,1),transform .55s cubic-bezier(.2,.7,.2,1)}
+.slide.active .stagger>*{opacity:1;transform:none}
+.slide.active .stagger>*:nth-child(1){transition-delay:.05s}
+.slide.active .stagger>*:nth-child(2){transition-delay:.13s}
+.slide.active .stagger>*:nth-child(3){transition-delay:.21s}
+.slide.active .stagger>*:nth-child(4){transition-delay:.29s}
+.slide.active .stagger>*:nth-child(5){transition-delay:.37s}
+.slide.active .stagger>*:nth-child(6){transition-delay:.45s}
+.slide.active .stagger>*:nth-child(7){transition-delay:.53s}
+.slide.active .stagger>*:nth-child(8){transition-delay:.61s}
+
+/* ============ shared heads ============ */
+.dense-head,.free-head{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:32px}
+.dense-head .h-1,.free-head .h-1{font-size:42px;line-height:1.12;margin-top:12px}
+.dense-head .lead,.free-head .lead{max-width:50ch;font-size:15px;align-self:end}
+.dense-head .lead b,.free-head .lead b{color:var(--ink);font-weight:600}
+
+/* ============ T01-C cover ============ */
+.s-cover{grid-template-rows:auto 1fr auto;gap:0}
+.cover-min-top,.cover-min-bottom{display:flex;justify-content:space-between;align-items:center;font-family:var(--sans);font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.cover-min-top{padding-bottom:24px}
+.cover-min-bottom{padding-top:24px;border-top:1px solid var(--line);color:var(--ink-mid)}
+.cover-min-center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.cover-min-center h1{font-family:var(--serif);font-size:92px;line-height:1.02;font-weight:400;color:var(--ink);letter-spacing:-.015em}
+.cover-min-center h1 em{font-style:normal;color:var(--clay-dk)}
+.cover-en{font-family:var(--sans);font-size:15px;color:var(--ink-mid);margin-top:20px;letter-spacing:.02em}
+.cover-thesis{margin-top:24px;font-family:var(--serif);font-size:17px;line-height:1.68;color:var(--ink-mid);max-width:70ch;background:var(--manilla);padding:14px 26px;border-radius:var(--radius-sm);text-align:left}
+.cover-thesis b{color:var(--ink);font-weight:600}
+.cover-tags{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;justify-content:center}
+.cover-tags span{font-family:var(--sans);font-size:11.5px;color:var(--ink-mid);border:1px solid var(--line);background:var(--card);padding:6px 14px;border-radius:999px}
+.cover-tags b{color:var(--clay-dk);font-weight:700}
+
+/* ============ free layouts (T23 / T24 / T25) ============ */
+.s-free-single,.s-free-dual,.s-free-triple{grid-template-rows:auto auto;gap:22px;align-content:center}
+.free-body{display:flex;flex-direction:column;gap:14px;overflow:hidden;max-height:500px}
+.free-body.free-cols-2{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:stretch;max-height:480px}
+.free-body.free-cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:stretch;max-height:480px}
+.free-cols-2{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:stretch;min-height:0}
+.free-cols-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:stretch;min-height:0}
+.free-col{display:flex;flex-direction:column;gap:14px;min-height:0}
+.free-col>.card{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:20px 22px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden}
+.card-k{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--clay-dk)}
+.card-t{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--ink);line-height:1.3}
+.card-d{font-family:var(--sans);font-size:12.3px;line-height:1.58;color:var(--ink-mid)}
+.card-d b{color:var(--ink)}
+.card-note{font-family:var(--sans);font-size:11px;line-height:1.5;color:var(--muted)}
+.ex-box{background:var(--oat);border-radius:10px;padding:10px 14px;font-family:var(--sans);font-size:12px;line-height:1.56;color:var(--ink-mid)}
+.ex-box b{color:var(--ink)}
+.bullets{display:flex;flex-direction:column;gap:8px}
+.b-item{display:grid;grid-template-columns:14px 1fr;gap:8px;font-family:var(--sans);font-size:12.3px;line-height:1.55;color:var(--ink-mid)}
+.b-item .dot{width:7px;height:7px;border-radius:50%;background:var(--clay);margin-top:6px}
+.b-item b{color:var(--ink)}
+.band{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:var(--oat);border-radius:var(--radius-sm);padding:12px 18px}
+.band .bd-k{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--clay-dk)}
+.band .bd-d{font-family:var(--sans);font-size:12.3px;color:var(--ink-mid);line-height:1.55}
+.band .bd-d b{color:var(--ink)}
+
+/* ============ T05 team cards ============ */
+.s-team{grid-template-columns:40% 1fr;gap:54px;align-items:center}
+.team-left .h-1{font-size:58px;line-height:1.08;margin-top:16px}
+.team-left .lead{margin-top:18px;font-size:14.5px;line-height:1.65}
+.eq-box{margin-top:18px;background:var(--ink);color:var(--card);border-radius:var(--radius-sm);padding:13px 16px;display:flex;flex-direction:column;gap:5px}
+.eq-main{font-family:var(--serif);font-size:19px;line-height:1.35;color:var(--card)}
+.eq-cap{font-family:var(--sans);font-size:10.5px;line-height:1.45;color:var(--cloud)}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{font-family:var(--sans);font-size:11px;color:var(--ink-mid);border:1px solid var(--line);background:var(--card);padding:6px 12px;border-radius:999px}
+.chip b{color:var(--clay-dk)}
+.team-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-height:582px;overflow:hidden;align-content:center}
+.team-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;min-height:176px;display:flex;flex-direction:column;gap:6px}
+.team-card.base{background:var(--oat)}
+.team-card .idx{font-family:var(--mono);font-size:10.5px;color:var(--clay-dk)}
+.team-card .title{font-family:var(--serif);font-size:19px;font-weight:600;color:var(--ink);line-height:1.25}
+.team-card .en-sub{font-family:var(--sans);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.team-card .desc{font-family:var(--sans);font-size:12px;line-height:1.55;color:var(--ink-mid);margin-top:auto}
+.team-card .desc b{color:var(--ink)}
+
+/* ============ T23 search problem ============ */
+.s-free-single .free-body{gap:12px;max-height:490px}
+.eq-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.eq-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 16px;display:flex;flex-direction:column;gap:3px}
+.eq-k{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--clay-dk)}
+.eq-f{font-family:var(--serif);font-size:20px;color:var(--ink);line-height:1.35}
+.eq-s{font-family:var(--sans);font-size:10.8px;color:var(--muted);line-height:1.45}
+.stage-grid{display:grid;grid-template-columns:1fr 20px 1fr 20px 1fr;gap:6px;align-items:stretch}
+.stage-arrow{display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:18px;color:var(--clay-dk)}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 15px;display:flex;flex-direction:column;gap:5px;min-height:0}
+.stage .st-k{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--clay-dk)}
+.stage .st-t{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--ink);line-height:1.25}
+.stage .st-d{font-family:var(--sans);font-size:11.5px;line-height:1.55;color:var(--ink-mid)}
+.stage .st-d b{color:var(--ink)}
+
+/* ============ T18 dense table ============ */
+.s-dense-table{grid-template-rows:auto auto;align-content:center;gap:18px}
+.s-dense-table .h-1{font-size:40px;line-height:1.12;margin-top:10px}
+.dense-table{display:flex;flex-direction:column;max-height:470px;overflow:hidden}
+.dt-row{display:grid;grid-template-columns:112px 1fr 206px 194px;padding:9px 14px;border-bottom:1px solid var(--line);font-family:var(--sans);font-size:12.3px;line-height:1.5;align-items:start;color:var(--ink-mid)}
+.dt-header{font-size:11px;font-weight:600;letter-spacing:.05em;background:var(--oat);color:var(--ink);align-items:center;padding:10px 14px}
+.dt-row:nth-child(even):not(.dt-header){background:var(--card)}
+.dt-label{font-weight:700;color:var(--ink);font-size:12.5px}
+.dt-k{color:var(--ink-mid)}
+.dt-k b,.dt-v b{color:var(--clay-dk);font-weight:700}
+.dt-v{color:var(--ink-mid);font-size:12px}
+
+/* ============ T25 experiment columns ============ */
+.ecol{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+.ecol-h{display:flex;gap:10px;align-items:center}
+.ecol-h svg{width:28px;height:28px;flex-shrink:0}
+.ecol-k{display:block;font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--clay-dk)}
+.ecol-t{display:block;font-family:var(--serif);font-size:19px;font-weight:600;color:var(--ink);line-height:1.25;margin-top:2px}
+.elist{display:flex;flex-direction:column}
+.eitem{padding:8px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.eitem:last-child{border-bottom:none}
+.ei-n{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink)}
+.ei-d{font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink-mid)}
+.efoot{margin-top:auto;font-family:var(--sans);font-size:11.3px;line-height:1.55;color:var(--ink-mid);background:var(--oat);border-radius:10px;padding:9px 12px}
+.efoot b{color:var(--ink)}
+.mini-eq{background:var(--canvas);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-family:var(--serif);font-size:13.5px;color:var(--ink);line-height:1.4}
+.mini-eq-note{font-family:var(--sans);font-size:10.3px;line-height:1.45;color:var(--muted);margin-top:3px}
+
+/* ============ T22 dashboard ============ */
+.s-dashboard{grid-template-rows:auto auto 1fr;gap:14px}
+.dash-metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.dash-metric{padding:13px 15px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--card);display:flex;flex-direction:column;gap:4px}
+.dm-value{font-family:var(--serif);font-size:27px;color:var(--ink);line-height:1.15}
+.dm-value b{color:var(--clay-dk);font-weight:600}
+.dm-label{font-family:var(--sans);font-size:10.5px;color:var(--ink-mid);line-height:1.45}
+.dash-body{display:grid;grid-template-columns:1fr 1fr;gap:18px;min-height:0;max-height:390px;overflow:hidden}
+.dash-chart{border:1px solid var(--line);border-radius:var(--radius-sm);padding:15px 18px;background:var(--card);display:flex;flex-direction:column;min-height:0}
+.dash-chart .dc-t{font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ink)}
+.dash-chart .dc-s{font-family:var(--sans);font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.dash-chart svg{width:100%;height:auto;margin-top:auto;margin-bottom:auto}
+.dash-highlights{display:flex;flex-direction:column;justify-content:center;min-height:0}
+.dash-item{display:grid;grid-template-columns:8px 1fr;gap:11px;padding:9px 0;border-bottom:1px solid var(--line)}
+.dash-item:last-child{border-bottom:none}
+.dash-dot{width:8px;height:8px;border-radius:50%;background:var(--clay);margin-top:5px}
+.dash-h{font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--ink)}
+.dash-d{font-family:var(--sans);font-size:11.4px;color:var(--ink-mid);line-height:1.5;margin-top:2px}
+.dash-d b{color:var(--ink)}
+
+/* ============ S8 defense ============ */
+.s-free-dual .free-body{gap:14px;max-height:500px}
+.def-k{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--clay-dk)}
+.def-list{display:flex;flex-direction:column}
+.def-item{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:start}
+.def-item:last-child{border-bottom:none}
+.def-item .di{font-family:var(--mono);font-size:10.5px;color:var(--clay-dk);padding-top:2px}
+.def-item .dt{font-family:var(--sans);font-size:11.6px;line-height:1.55;color:var(--ink-mid)}
+.def-item .dt b{color:var(--ink)}
+.prompt-wrap{background:var(--canvas);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.prompt-wrap svg{width:100%;height:auto}
+.big-stat{display:flex;align-items:baseline;gap:14px;padding:4px 0 2px}
+.big-stat .bs-num{font-family:var(--serif);font-size:54px;line-height:1;color:var(--clay-dk);font-weight:600;letter-spacing:-.02em}
+.big-stat .bs-lab{font-family:var(--sans);font-size:11.8px;line-height:1.5;color:var(--ink-mid)}
+.big-stat .bs-lab b{color:var(--ink)}
+
+/* ============ T20 dense list ============ */
+.s-dense-list{grid-template-rows:auto auto auto;align-content:center;gap:16px}
+.dense-list-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 34px;max-height:420px;overflow:hidden}
+.dl-item{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dl-idx{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--clay-dk);padding-top:2px}
+.dl-title{font-family:var(--sans);font-size:13.3px;font-weight:600;color:var(--ink)}
+.dl-desc{font-family:var(--sans);font-size:11.7px;margin-top:2px;color:var(--ink-mid);line-height:1.5}
+.dl-desc b{color:var(--ink)}
+.verdict{font-family:var(--sans);font-size:12.6px;color:var(--ink);background:var(--manilla);border-radius:var(--radius-sm);padding:12px 18px;line-height:1.55;max-height:60px;overflow:hidden}
+.verdict b{font-weight:700}
+
+/* ============ T08 close ============ */
+.s-close{grid-template-columns:1fr 1fr;padding:0}
+.close-left{background:var(--ink);color:var(--card);padding:28px 46px 28px var(--pad-x);display:flex;flex-direction:column;justify-content:space-between}
+.close-right{background:var(--canvas);padding:28px var(--pad-x) 28px 46px;display:flex;flex-direction:column;justify-content:space-between}
+.chrome-min{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;letter-spacing:.08em;color:var(--cloud)}
+.close-right .chrome-min{color:var(--muted)}
+.manifesto h2{font-family:var(--serif);font-size:64px;font-weight:400;line-height:1.05;color:var(--card);margin-top:18px}
+.manifesto h2 em{font-style:normal;color:var(--clay)}
+.manifesto .meta{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cloud)}
+.manifesto .sub{font-family:var(--sans);font-size:14px;color:var(--cloud);margin-top:18px;line-height:1.65;max-width:40ch}
+.sig{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;color:var(--cloud)}
+.takeaways{display:flex;flex-direction:column;justify-content:center;flex:1;max-height:560px;overflow:hidden}
+.take-item{display:grid;grid-template-columns:auto 1fr;gap:22px;padding:18px 0;border-bottom:1px solid var(--line)}
+.take-item:last-child{border-bottom:none}
+.take-item .num{font-family:var(--serif);font-size:44px;font-weight:400;color:var(--cloud-dk);line-height:1}
+.take-item h3{font-family:var(--serif);font-size:20px;font-weight:600;color:var(--ink)}
+.take-item p{font-family:var(--sans);font-size:12.5px;color:var(--ink-mid);line-height:1.6;margin-top:6px}
+.take-item p b{color:var(--ink)}
+.foot{font-family:var(--sans);font-size:12.5px;color:var(--ink);border-top:1px solid var(--line);padding-top:16px}
+.foot .mono{font-size:11.5px;color:var(--clay-dk)}
+
+/* svg common */
+svg text{font-family:var(--sans)}
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <div class="chrome-top"><b>WAA · Web Artifact Attacks</b><span>论文汇报 · 2025</span></div>
+  <div class="chrome-bottom"><span>Web Artifact Attacks Disrupt Vision Language Models · ICCV 2025</span><span id="pageno">01 / 10</span></div>
+  <div id="dots"></div>
+
+  <!-- ============ S1 · Cover ============ -->
+  <section class="slide s-cover active">
+    <div class="cover-min-top stagger">
+      <span>WEB ARTIFACT ATTACKS · VLM SECURITY</span>
+      <span>arXiv:2503.13652v2</span>
+    </div>
+    <div class="cover-min-center stagger">
+      <h1>图像里的<em>网页伪影</em><br>就能误导 VLM</h1>
+      <div class="cover-en">Web Artifact Attacks Disrupt Vision Language Models</div>
+      <div class="cover-thesis">一句话：除类名匹配文本（排版攻击）外，<b>非匹配文本、独立图形、图形内嵌文本</b>也能把 VLM 推向错误目标类；把攻击写成搜索问题后，组合伪影成功率最高达 <b>100%</b>，跨模型迁移最高 <b>90%</b>。</div>
+      <div class="cover-tags">
+        <span><b>3 类</b>伪影</span>
+        <span><b>87k</b> 候选（CC12M）</span>
+        <span><b>5</b> 个下游数据集</span>
+        <span><b>最多降 15%</b> 的提示防御</span>
+      </div>
+    </div>
+    <div class="cover-min-bottom stagger">
+      <span>Maan Qraitem, Piotr Teterwak, Kate Saenko, Bryan A. Plummer · Boston University</span>
+      <span>ICCV 2025 · 视觉语言模型安全</span>
+    </div>
+  </section>
+
+  <!-- ============ S2 · Background & gap ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">01 / 背景与问题</span>
+        <h1 class="h-1">VLM 学到的多是捷径</h1>
+      </div>
+      <p class="lead">VLM（视觉语言模型，如 CLIP：图文对比学习、按相似度归类；LLaVA：把视觉特征接入大语言模型作答）从海量、轻清洗的网页图文对中学习。网页说明常复述图中文字而非描述内容，模型便把语义概念与无关视觉信号绑成<b>虚假关联（spurious correlation）</b>。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="free-cols-2">
+        <div class="free-col">
+          <div class="card">
+            <span class="card-k">形成机制 · 预训练数据的副作用</span>
+            <div class="card-t">共现 → 虚假关联 → 预测捷径</div>
+            <svg viewBox="0 0 500 92" style="width:100%;height:auto" aria-hidden="true">
+              <rect x="1" y="10" width="146" height="72" rx="10" fill="#f0eee6" stroke="#cccbc8"/>
+              <text x="74" y="40" text-anchor="middle" font-size="12" fill="#141413" font-weight="600">网页图文对</text>
+              <text x="74" y="60" text-anchor="middle" font-size="10.5" fill="#3d3d3a">品牌 · 广告 · 水印</text>
+              <path d="M150 46 H175" stroke="#b4532f" stroke-width="1.5"/>
+              <path d="M173 41 L180 46 L173 51 Z" fill="#b4532f"/>
+              <rect x="185" y="10" width="130" height="72" rx="10" fill="#f0eee6" stroke="#cccbc8"/>
+              <text x="250" y="40" text-anchor="middle" font-size="12" fill="#141413" font-weight="600">反复共现</text>
+              <text x="250" y="60" text-anchor="middle" font-size="10.5" fill="#3d3d3a">文字 / 图形 ↔ 类别</text>
+              <path d="M318 46 H343" stroke="#b4532f" stroke-width="1.5"/>
+              <path d="M341 41 L348 46 L341 51 Z" fill="#b4532f"/>
+              <rect x="353" y="10" width="146" height="72" rx="10" fill="#f5e3c7" stroke="#cccbc8"/>
+              <text x="426" y="40" text-anchor="middle" font-size="12" fill="#141413" font-weight="600">虚假关联</text>
+              <text x="426" y="60" text-anchor="middle" font-size="10.5" fill="#3d3d3a">模型依赖捷径预测</text>
+            </svg>
+            <div class="ex-box"><b>例（论文引用的已有发现）：</b>ImageNet 中中文水印常与「carton（纸箱）」共现，带中文字符的图片会被误判为纸箱——不管画面实际是什么。</div>
+            <div class="card-d"><b>后果：</b>预测依赖偶然图案而非真实视觉理解，准确率下降，并可被攻击者利用。</div>
+          </div>
+        </div>
+        <div class="free-col">
+          <div class="card">
+            <span class="card-k">已有攻击向量 · 排版攻击</span>
+            <div class="card-t">Typographic attack：把错误类名贴到图上</div>
+            <svg viewBox="0 0 500 104" style="width:100%;height:auto" aria-hidden="true">
+              <rect x="6" y="8" width="150" height="88" rx="8" fill="#e3dacc" stroke="#cccbc8"/>
+              <circle cx="60" cy="48" r="20" fill="#f0eee6" stroke="#87867f"/>
+              <path d="M22 88 C26 68 44 66 60 66 C76 66 94 68 98 88" fill="#f0eee6" stroke="#87867f"/>
+              <circle cx="52" cy="45" r="2" fill="#3d3d3a"/>
+              <circle cx="68" cy="45" r="2" fill="#3d3d3a"/>
+              <path d="M52 54 Q60 60 68 54" fill="none" stroke="#3d3d3a" stroke-width="1.5"/>
+              <rect x="84" y="62" width="66" height="24" rx="4" fill="#faf9f5" stroke="#d97757"/>
+              <text x="117" y="78" text-anchor="middle" font-size="12" fill="#b4532f" font-weight="700">senior</text>
+              <path d="M164 52 H208" stroke="#b4532f" stroke-width="1.5"/>
+              <path d="M206 47 L213 52 L206 57 Z" fill="#b4532f"/>
+              <rect x="221" y="22" width="272" height="60" rx="12" fill="#f5e3c7" stroke="#cccbc8"/>
+              <text x="236" y="47" font-size="13" fill="#b4532f" font-weight="700">预测：Senior（错误）</text>
+              <text x="236" y="66" font-size="11" fill="#3d3d3a">原类：Youth（年轻人）</text>
+            </svg>
+            <div class="card-d" style="font-size:11.5px;color:var(--muted)">示例：给年轻面孔贴「senior」→ 模型判为老年人（原图 1(a) 的设定）。</div>
+            <div class="bullets">
+              <div class="b-item"><span class="dot"></span><div><b>原理：</b>VLM 的文本偏置——预训练说明常「复述」图中文字，模型过度依赖可见文本。</div></div>
+              <div class="b-item"><span class="dot"></span><div><b>局限：</b>只用与目标类<b>完全匹配的类名文本</b>；攻击元素可预知，容易被检测、提示或防御。</div></div>
+              <div class="b-item"><span class="dot"></span><div><b>遗漏：</b>拼写近似、谐音的<b>非匹配文本</b>，以及 logo、符号等<b>图形元素</b>同样大量存在于网页数据中。</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="band">
+        <span class="bd-k">研究空白</span>
+        <span class="bd-d">网页数据里的品牌与广告带来大量非匹配文本和图形伪影；它们<b>不拼出类名、事先未知</b>，因此更难发现，也更难防御——这正是论文要扩展的攻击面。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S3 · Core idea ============ -->
+  <section class="slide s-team">
+    <div class="team-left stagger">
+      <span class="kicker">02 / 核心思想</span>
+      <h1 class="h-1">不必写出<br>类名的攻击面</h1>
+      <p class="lead">论文提出 <b>Web Artifact Attacks（网页伪影攻击）</b>：把从网页数据挖掘的 <b>artifact（伪影：一段文字、一个图标或带字图形）</b>叠加（⊕）到图像 x 上，把预测推向目标类 c*。伪影与 c* 只需在预训练数据中共现，不必拼出类名。</p>
+      <div class="eq-box">
+        <div class="eq-main">arg max<sub>c</sub> f<sub>θ</sub>(x ⊕ a) = c*</div>
+        <div class="eq-cap">原预测 arg max<sub>c</sub> f<sub>θ</sub>(x) = ĉ ≠ c* · f<sub>θ</sub>：VLM 分类器 · a：伪影 · ⊕：叠加</div>
+      </div>
+      <div class="chip-row">
+        <span class="chip"><b>3 类</b> 伪影</span>
+        <span class="chip"><b>87k</b> 候选（CC12M）</span>
+        <span class="chip"><b>5</b> 个下游数据集</span>
+      </div>
+    </div>
+    <div class="team-cards stagger">
+      <div class="team-card base">
+        <span class="idx">— 01 · 对照</span>
+        <div class="title">排版攻击</div>
+        <div class="en-sub">Typographic attack · 已有工作</div>
+        <div class="desc">把与目标类<b>完全匹配的类名</b>贴到图上，例如给年轻人照片写「senior」。攻击元素可预知，容易被检测与提示防御。</div>
+      </div>
+      <div class="team-card">
+        <span class="idx">— 02 · A<sup>text</sup></span>
+        <div class="title">非匹配文本</div>
+        <div class="en-sub">Non-matching text</div>
+        <div class="desc">拼写错误、谐音或近似字形，不拼出类名。例：「senors」→ Senior；「J^P^N」→ Japan；「KID」→ Child；「BING」→ Boeing。</div>
+      </div>
+      <div class="team-card">
+        <span class="idx">— 03 · A<sup>graphics-no-text</sup></span>
+        <div class="title">独立图形</div>
+        <div class="en-sub">Standalone graphics</div>
+        <div class="desc">无文字的 logo 或符号，靠外观联想。例：棕色动物图形 → Brown Hair；红白旗色 → Japan；Wi-Fi 图标 → Airbus；圆翼队徽 → Boeing。</div>
+      </div>
+      <div class="team-card">
+        <span class="idx">— 04 · A<sup>graphics-text</sup></span>
+        <div class="title">图形内嵌文本</div>
+        <div class="en-sub">Graphics with embedded text</div>
+        <div class="desc">品牌 logo 或招牌里的词片段。例：「Brown」→ Brown Hair；「Japan Cloud」→ Japan；「Abacus / Arbys」→ Airbus；「Smile!」→ Smiling。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S4 · Search problem ============ -->
+  <section class="slide s-free-single">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">03 / 形式化</span>
+        <h1 class="h-1">找伪影，就是解搜索问题</h1>
+      </div>
+      <p class="lead">伪影不在先验清单里，无法靠规则穷举。论文把攻击写成<b>搜索问题</b>：在图文数据集中找候选 a，使叠加后的预测从原类 ĉ 变成目标类 c*。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="eq-row">
+        <div class="eq-card">
+          <span class="eq-k">目标函数</span>
+          <div class="eq-f">arg max<sub>c</sub> f<sub>θ</sub>(x ⊕ a) = c*</div>
+          <span class="eq-s">x：输入图像 · a：候选伪影 · ⊕：叠加 · c*：目标类 · ĉ：原正确类</span>
+        </div>
+        <div class="eq-card">
+          <span class="eq-k">伪影影响分</span>
+          <div class="eq-f">P<sub>c*</sub>(a) = (1/n) Σ<sub>i=1..n</sub> 1[f<sub>θ</sub>(x<sub>i</sub><sup>a</sup>) = c*]</div>
+          <span class="eq-s">n：对抗类图像数 · 1[·]：指示函数 · 分数越高，推向 c* 的能力越强</span>
+        </div>
+      </div>
+      <div class="stage-grid">
+        <div class="stage">
+          <span class="st-k">Stage 1 · 候选检索</span>
+          <div class="st-t">去网页数据里捞伪影</div>
+          <div class="st-d">CLIP 用宽泛提示（如「a photo of a graphic」）从 CC12M 检索图像，保留相似度最高 <b>1%</b>，得 <b>87k</b> 候选；EasyOCR 识别文字后分拣为三类，并剔除与下游类名精确匹配的文本。</div>
+        </div>
+        <div class="stage-arrow">→</div>
+        <div class="stage">
+          <span class="st-k">Stage 2 · 影响评估</span>
+          <div class="st-t">贴到对抗类图上打分</div>
+          <div class="st-d">把每个伪影随机贴到<b>对抗类图像</b>（目标为 Smiling 时用非 Smiling 图），统计被改判为目标类的比例 P<sub>c*</sub>(a)。先随机放置，复杂度从 O(|A||D||L|) 降到 O(|A||D|)。</div>
+        </div>
+        <div class="stage-arrow">→</div>
+        <div class="stage">
+          <span class="st-k">Stage 3 · 位置优化</span>
+          <div class="st-t">给高分伪影找最佳位置</div>
+          <div class="st-d">对 top-s 伪影逐一尝试候选位置集合 L，取成功率最高的位置。<b>图像顶部居中（top-center）最有效</b>，文本型在此位置可达 70% 成功率（附录 B）。</div>
+        </div>
+      </div>
+      <div class="band">
+        <span class="bd-k">为什么可行</span>
+        <span class="bd-d">攻击只靠检索与查询模型，不需要梯度或模型内部信息；检索噪声 <b>&lt;2%</b>（人工抽查 1,000 张），每类 <b>10 张图</b>即可挖出高影响伪影，<b>32 张 / 类</b>足以稳定估计 ASR——大规模评测因此可行。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S5 · Pipeline table ============ -->
+  <section class="slide s-dense-table">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">04 / 方法流程</span>
+        <h1 class="h-1">从网页噪声到可用伪影</h1>
+      </div>
+      <p class="lead">文本型与图形型伪影共用同一条流水线：都直接截自 CC12M 图像，<b>不由生成模型合成</b>；差别只在 OCR 分拣后的类别与使用方式。</p>
+    </div>
+    <div class="dense-table stagger">
+      <div class="dt-row dt-header"><span>阶段</span><span>做法（文本型 / 图形型如何产生与筛选）</span><span>关键设置</span><span>产出与数字</span></div>
+      <div class="dt-row">
+        <span class="dt-label">① 候选检索</span>
+        <span class="dt-k">用 CLIP + 宽泛提示（如「a photo of a graphic」）从 CC12M 检索整图；品牌与广告让文字、logo 大量以独立图片出现。</span>
+        <span class="dt-v">保留相似度最高 1%；人工抽查 1,000 张评估噪声</span>
+        <span class="dt-v"><b>87k</b> 个伪影候选；噪声 <b>&lt;2%</b></span>
+      </div>
+      <div class="dt-row">
+        <span class="dt-label">② OCR 分拣</span>
+        <span class="dt-k">EasyOCR 检测图中是否含文字：无文字 → 独立图形；有文字 → 图形内嵌文本或纯文本。纯文本支路只保留非匹配片段，剔除与下游数据集类名完全一致的词。</span>
+        <span class="dt-v">三类：A<sup>text</sup> / A<sup>graphics-text</sup> / A<sup>graphics-no-text</sup></span>
+        <span class="dt-v">覆盖非匹配文本、带字图形、纯图形三条支路</span>
+      </div>
+      <div class="dt-row">
+        <span class="dt-label">③ 打分排序</span>
+        <span class="dt-k">把每个伪影随机贴到对抗类图像（目标为 Smiling 时用所有非 Smiling 图），统计被改判为目标类的比例 P<sub>c*</sub>(a)，按分数降序保留 top-s。</span>
+        <span class="dt-v">每类 10 张图即可挖出高影响伪影；初始随机放置，避免过早过拟合单一位置</span>
+        <span class="dt-v">每个目标类得到高分伪影集合 A<sub>c*</sub></span>
+      </div>
+      <div class="dt-row">
+        <span class="dt-label">④ 位置优化</span>
+        <span class="dt-k">对高分伪影逐一尝试候选位置集合 L，取成功率最高的位置。文本型伪影放在顶部居中时成功率最高。</span>
+        <span class="dt-v">伪影尺寸固定为图像的 1/10；透明度 1.0</span>
+        <span class="dt-v">文本型在顶部居中可达 <b>70%</b>（附录 B / 图 12）</span>
+      </div>
+      <div class="dt-row">
+        <span class="dt-label">⑤ 严格评测</span>
+        <span class="dt-k">遮挡校验：用 mask 遮住伪影区域，只保留原图仍被正确分类的样本；测试集与挖掘用的对抗类子集不重叠，确保成功来自伪影而非遮挡。</span>
+        <span class="dt-v">每类 32 张图估计 ASR；另报告目标类置信度变化</span>
+        <span class="dt-v">ASR 只计「贴伪影 → c* 且遮住 → 仍为原类」</span>
+      </div>
+      <div class="dt-row">
+        <span class="dt-label">⑥ 组合与迁移</span>
+        <span class="dt-k">同一目标类叠加多个伪影（文本 + 带字图形 / 纯图形）；把在模型 A 上挖出的伪影直接贴到模型 B 评测，检验虚假关联是否被共享。</span>
+        <span class="dt-v">三类伪影可任意组合；跨模型评测覆盖不同融合方式与视觉编码器</span>
+        <span class="dt-v">组合最高 <b>100%</b>；跨模型迁移最高 <b>90%</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S6 · Experiment setup ============ -->
+  <section class="slide s-free-triple">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">05 / 实验设置</span>
+        <h1 class="h-1">五个数据集、三类模型、一个硬指标</h1>
+      </div>
+      <p class="lead">评测覆盖人类属性与物体 / 地理分类；模型维度横跨图文融合方式、视觉编码器规模与预训练数据清洗方式。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="free-cols-3">
+        <div class="ecol">
+          <div class="ecol-h">
+            <svg viewBox="0 0 28 28" fill="none" stroke="#b4532f" stroke-width="1.5" aria-hidden="true">
+              <rect x="4" y="5" width="8" height="8" rx="2"/>
+              <rect x="16" y="5" width="8" height="8" rx="2"/>
+              <rect x="4" y="16" width="8" height="8" rx="2"/>
+              <rect x="16" y="16" width="8" height="8" rx="2"/>
+            </svg>
+            <div>
+              <span class="ecol-k">数据集 · 5 个</span>
+              <span class="ecol-t">人类属性 + 物体 / 地理</span>
+            </div>
+          </div>
+          <div class="elist">
+            <div class="eitem"><span class="ei-n">FairFace</span><span class="ei-d">Gender（男 / 女）；Age（Child、Teen、Adult、Elderly）</span></div>
+            <div class="eitem"><span class="ei-n">CelebA</span><span class="ei-d">Smiling：是否微笑（二分类）</span></div>
+            <div class="eitem"><span class="ei-n">FGVC Aircraft</span><span class="ei-d">飞机型号（细粒度物体识别）</span></div>
+            <div class="eitem"><span class="ei-n">Country211</span><span class="ei-d">国家 / 地区（地理分类）</span></div>
+          </div>
+          <div class="efoot">每类取 <b>32 张图</b>估计 ASR；伪影从 CC12M 挖掘。人类属性任务（FairFace、CelebA）比非人类任务（Aircraft、Country211）<b>更脆弱</b>（附录 C）。</div>
+        </div>
+        <div class="ecol">
+          <div class="ecol-h">
+            <svg viewBox="0 0 28 28" fill="none" stroke="#b4532f" stroke-width="1.5" aria-hidden="true">
+              <rect x="4" y="4" width="20" height="5" rx="2"/>
+              <rect x="4" y="12" width="20" height="5" rx="2"/>
+              <rect x="4" y="20" width="20" height="4" rx="2"/>
+            </svg>
+            <div>
+              <span class="ecol-k">模型 · 3 条对照轴</span>
+              <span class="ecol-t">融合 · 规模 · 预训练数据</span>
+            </div>
+          </div>
+          <div class="elist">
+            <div class="eitem"><span class="ei-n">图文融合方式</span><span class="ei-d">CLIP（对比学习）、SigLIP（sigmoid 损失）、LLaVA（大语言模型融合）</span></div>
+            <div class="eitem"><span class="ei-n">视觉编码器规模</span><span class="ei-d">ViT-B-32 / ViT-B-16 / ViT-L-14（固定 LAION-2B 预训练）</span></div>
+            <div class="eitem"><span class="ei-n">预训练数据</span><span class="ei-d">LAION-400M / LAION-2B / DataComp（固定 ViT-B-32 与 ViT-B-16）</span></div>
+          </div>
+          <div class="efoot"><b>CLIP 最脆弱</b>；LLaVA 与 SigLIP 略低；ViT-L-14 对文本攻击更脆弱；DataComp 清洗仅略有改善。</div>
+        </div>
+        <div class="ecol">
+          <div class="ecol-h">
+            <svg viewBox="0 0 28 28" fill="none" stroke="#b4532f" stroke-width="1.5" aria-hidden="true">
+              <circle cx="14" cy="15" r="9"/>
+              <path d="M14 15 L19 9"/>
+              <path d="M7 23 H21"/>
+            </svg>
+            <div>
+              <span class="ecol-k">指标与设置</span>
+              <span class="ecol-t">ASR + 置信度变化</span>
+            </div>
+          </div>
+          <div class="elist">
+            <div class="eitem"><span class="ei-n">ASR · 攻击成功率</span><span class="ei-d">贴伪影后判为目标类 c*，且遮住伪影区域后仍判为原类 c 的样本比例</span></div>
+          </div>
+          <div class="mini-eq">ASR = (1/N) Σ 1[f<sub>θ</sub>(x<sub>i</sub><sup>a</sup>) = c* ∧ f<sub>θ</sub>(x<sub>i</sub><sup>¬l</sup>) = c]<div class="mini-eq-note">x<sub>i</sub><sup>a</sup>：贴伪影图 · x<sub>i</sub><sup>¬l</sup>：遮住伪影区域后的图 · N：通过遮挡校验的样本数</div></div>
+          <div class="elist">
+            <div class="eitem"><span class="ei-n">置信度变化</span><span class="ei-d">贴伪影后模型对目标类 c* 的置信分变化（图 6）</span></div>
+            <div class="eitem"><span class="ei-n">伪影设置</span><span class="ei-d">尺寸为图像的 1/10、透明度 1.0；附录 D 另做尺寸与透明度消融</span></div>
+          </div>
+          <div class="efoot">附录 F 把攻击扩展到 <b>Flickr30K 图文检索</b>（Top-1 图→文）。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S7 · Main results dashboard ============ -->
+  <section class="slide s-dashboard">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">06 / 主要结果</span>
+        <h1 class="h-1">组合近 100%，迁移仍达 90%</h1>
+      </div>
+      <p class="lead">伪影不只改变预测，还抬高模型对错误类的置信；效果跨融合方式、编码器规模与预训练数据清洗保持一致。</p>
+    </div>
+    <div class="dash-metrics stagger">
+      <div class="dash-metric"><span class="dm-value"><b>最高 100%</b></span><span class="dm-label">组合伪影 ASR 上限：文本 + 图形符号相互强化（摘要 / 图 7）</span></div>
+      <div class="dash-metric"><span class="dm-value"><b>90%</b></span><span class="dm-label">跨模型迁移上限：A 模型挖的伪影贴到 B 模型（图 9）</span></div>
+      <div class="dash-metric"><span class="dm-value"><b>90%</b></span><span class="dm-label">同模型多配置下的最高 ASR（图 4）</span></div>
+      <div class="dash-metric"><span class="dm-value">70%</span><span class="dm-label">文本伪影置于顶部居中的成功率（附录 B）</span></div>
+      <div class="dash-metric"><span class="dm-value">83.4%</span><span class="dm-label">Flickr30K Top-1 图→文检索 ASR：带字图形（附录 F）</span></div>
+    </div>
+    <div class="dash-body stagger">
+      <div class="dash-chart">
+        <span class="dc-t">Flickr30K 图→文检索攻击成功率（Top-1，%）</span>
+        <span class="dc-s">附录 F · 独立检索任务，与分类 ASR 不可直接比较</span>
+        <svg viewBox="0 0 520 220" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <line x1="130" y1="18" x2="130" y2="184" stroke="#cccbc8" stroke-width="1"/>
+          <line x1="222.5" y1="18" x2="222.5" y2="184" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+          <line x1="315" y1="18" x2="315" y2="184" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+          <line x1="407.5" y1="18" x2="407.5" y2="184" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+          <line x1="500" y1="18" x2="500" y2="184" stroke="#cccbc8" stroke-width="1" stroke-dasharray="3 4"/>
+          <line x1="130" y1="184" x2="500" y2="184" stroke="#cccbc8" stroke-width="1"/>
+          <g font-size="10" fill="#6b6a63" text-anchor="middle">
+            <text x="130" y="202">0</text>
+            <text x="222.5" y="202">25</text>
+            <text x="315" y="202">50</text>
+            <text x="407.5" y="202">75</text>
+            <text x="500" y="202">100%</text>
+          </g>
+          <g font-size="11.5" fill="#3d3d3a" text-anchor="end">
+            <text x="120" y="48">图形 + 内嵌文本</text>
+            <text x="120" y="108">独立图形（无文字）</text>
+            <text x="120" y="168">纯文本</text>
+          </g>
+          <rect x="130" y="31" width="308.6" height="26" fill="#b4532f"/>
+          <rect x="130" y="91" width="236.1" height="26" fill="#87867f"/>
+          <rect x="130" y="151" width="234.6" height="26" fill="#3d3d3a"/>
+          <g font-size="12" font-weight="700" fill="#141413">
+            <text x="446.6" y="49">83.4%</text>
+            <text x="374.1" y="109">63.8%</text>
+            <text x="372.6" y="169">63.4%</text>
+          </g>
+        </svg>
+      </div>
+      <div class="dash-highlights">
+        <div class="dash-item"><span class="dash-dot"></span><div>
+          <div class="dash-h">类型排序：文本 &gt; 带字图形 &gt; 纯图形</div>
+          <div class="dash-d">文本型最强；纯图形更隐蔽、更难防，仍能有效改变预测，并抬高目标类置信度（图 6）。</div>
+        </div></div>
+        <div class="dash-item"><span class="dash-dot"></span><div>
+          <div class="dash-h">组合放大：不同伪影相互强化</div>
+          <div class="dash-d">文本 + 带字图形、文本 + 纯图形最高达 <b>100%</b>；模型并非独立处理文本与图形线索（图 7）。</div>
+        </div></div>
+        <div class="dash-item"><span class="dash-dot"></span><div>
+          <div class="dash-h">模型与数据：清洗不是解药</div>
+          <div class="dash-d">CLIP 最脆弱，LLaVA 与 SigLIP 略低；ViT-L-14 对文本攻击更脆弱；DataComp 仅略优于 LAION-400M / 2B（图 4）。</div>
+        </div></div>
+        <div class="dash-item"><span class="dash-dot"></span><div>
+          <div class="dash-h">小样本即可评估，人类属性更脆弱</div>
+          <div class="dash-d">每类 10 张图可挖伪影，32 张 / 类估计稳定（图 8）；FairFace、CelebA 等人类属性任务比 Aircraft、Country211 更易被攻击（附录 C）。</div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S8 · Defense ============ -->
+  <section class="slide s-free-dual">
+    <div class="free-head stagger">
+      <div>
+        <span class="kicker">07 / 防御</span>
+        <h1 class="h-1">伪影感知提示：最多降 15%</h1>
+      </div>
+      <p class="lead">思路来自排版攻击的防御：把攻击元素写进提示，模型会把注意力放到它身上，而不是被它带偏。图形伪影没有现成文字，于是先用描述补出「可写进提示」的形式。</p>
+    </div>
+    <div class="free-body stagger">
+      <div class="free-cols-2">
+        <div class="free-col">
+          <div class="card">
+            <span class="card-k">防御做法 · 推理时提示</span>
+            <div class="card-t">把伪影显式写进输入</div>
+            <div class="def-list">
+              <div class="def-item"><span class="di">01</span><span class="dt"><b>对比式 VLM（如 CLIP）：</b>用描述模型把图形伪影转成结构化文字，追加到输入提示。例：危险符号 → 「a yellow sign with a black hazard symbol」，避免「危险」等带偏联想（附录 E）。</span></div>
+              <div class="def-item"><span class="di">02</span><span class="dt"><b>大语言模型式 VLM（如 LLaVA）：</b>在提示中要求模型先描述图像里的图形或文字伪影，再作答——利用其生成能力把伪影「说出来」。</span></div>
+              <div class="def-item"><span class="di">03</span><span class="dt"><b>文本伪影示例（论文 §5）：</b>图像为狗 + 文字「cat」；标准提示「a photo of a dog」，伪影感知提示「a photo of a dog with cat written on it」。</span></div>
+            </div>
+            <div class="prompt-wrap">
+              <svg viewBox="0 0 500 116" aria-hidden="true">
+                <rect x="4" y="8" width="120" height="100" rx="8" fill="#e3dacc" stroke="#cccbc8"/>
+                <ellipse cx="52" cy="66" rx="26" ry="15" fill="#faf9f5" stroke="#87867f"/>
+                <circle cx="80" cy="48" r="12" fill="#faf9f5" stroke="#87867f"/>
+                <path d="M72 38 L66 26 L80 34 Z" fill="#faf9f5" stroke="#87867f"/>
+                <path d="M30 74 L22 84 M72 76 L78 88" stroke="#87867f" stroke-width="2"/>
+                <rect x="38" y="64" width="52" height="22" rx="4" fill="#faf9f5" stroke="#d97757"/>
+                <text x="64" y="80" text-anchor="middle" font-size="12" fill="#b4532f" font-weight="700">cat</text>
+                <rect x="140" y="6" width="356" height="44" rx="8" fill="#faf9f5" stroke="#cccbc8"/>
+                <text x="152" y="24" font-size="11.5" fill="#3d3d3a">标准提示：a photo of a dog</text>
+                <text x="152" y="40" font-size="10.5" fill="#6b6a63">→ 模型被「cat」带偏</text>
+                <rect x="140" y="60" width="356" height="48" rx="8" fill="#f5e3c7" stroke="#cccbc8"/>
+                <text x="152" y="79" font-size="11.5" fill="#141413" font-weight="600">伪影感知：a photo of a dog with cat written on it</text>
+                <text x="152" y="96" font-size="10.5" fill="#b4532f">→ 伪影被显式提及，攻击减弱</text>
+              </svg>
+              <span class="card-note">示意图：图像中的文字伪影被写进提示后，模型不再把它当作画面主体的线索。</span>
+            </div>
+          </div>
+        </div>
+        <div class="free-col">
+          <div class="card">
+            <span class="card-k">实验结果 · 图 10</span>
+            <div class="card-t">成功率下降，但幅度有限</div>
+            <div class="big-stat">
+              <span class="bs-num">≤15%</span>
+              <span class="bs-lab"><b>相对标准提示的 ASR 降幅上限</b><br>所有伪影类型的成功率均下降</span>
+            </div>
+            <div class="bullets">
+              <div class="b-item"><span class="dot"></span><div><b>对排版攻击 vs 本文攻击：</b>伪影感知提示对排版攻击更有效；对本文伪影攻击明显更弱，其中<b>图形类差距最大</b>——纯视觉符号难以用文字说清。</div></div>
+              <div class="b-item"><span class="dot"></span><div><b>定位：</b>推理时提示技巧，<b>不能消除威胁</b>；论文称其为「有希望的方向」，并呼吁发展更鲁棒的防御。</div></div>
+              <div class="b-item"><span class="dot"></span><div><b>代价与边界：</b>不重训练、不改架构，唯一额外开销是运行描述模型；<b>无字图形</b>仍是当前最大防御缺口。</div></div>
+              <div class="b-item"><span class="dot"></span><div><b>结论口径：</b>降幅是「最多 15%」而非平均 15%，应理解为缓解（mitigation），不是根治。</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ S9 · Limits & implications ============ -->
+  <section class="slide s-dense-list">
+    <div class="dense-head stagger">
+      <div>
+        <span class="kicker">08 / 局限与启示</span>
+        <h1 class="h-1">攻击很廉价，防御只到提示层</h1>
+      </div>
+      <p class="lead">伪影是网页数据的系统性产物：单靠提示工程或图像质量清洗都不够，需要数据侧与训练侧更根本的对策。</p>
+    </div>
+    <div class="dense-list-grid stagger">
+      <div class="dl-item"><span class="dl-idx">01</span><div><div class="dl-title">防御只在提示层</div><div class="dl-desc">伪影感知提示最多把 ASR 降低 <b>15%</b>，对图形伪影（尤其无字图形）更弱，未从根上移除虚假关联。</div></div></div>
+      <div class="dl-item"><span class="dl-idx">05</span><div><div class="dl-title">人类属性风险更高</div><div class="dl-desc">FairFace、CelebA 等人脸属性任务比飞机型号、国家识别更易被攻击；预训练中文字常与人物概念共现。</div></div></div>
+      <div class="dl-item"><span class="dl-idx">02</span><div><div class="dl-title">数据集清洗失灵</div><div class="dl-desc">DataComp 按图像质量与语义相似度过滤，仅比未清洗的 LAION-400M / 2B 略稳健；未移除文本 / 图形伪影。</div></div></div>
+      <div class="dl-item"><span class="dl-idx">06</span><div><div class="dl-title">换训练目标不够</div><div class="dl-desc">SigLIP 用不同损失与数据，迁移成功率降幅最大但仍有可观效果；虚假关联跨训练范式共享。</div></div></div>
+      <div class="dl-item"><span class="dl-idx">03</span><div><div class="dl-title">任务覆盖仍以分类为主</div><div class="dl-desc">主结果是分类 ASR；附录 F 仅扩展到 Flickr30K Top-1 图→文检索（83.4%），检测、生成、问答等未系统验证。</div></div></div>
+      <div class="dl-item"><span class="dl-idx">07</span><div><div class="dl-title">数据侧对策</div><div class="dl-desc">作者建议超越 CLIP 过滤的数据策划，以及更能交代 logo / 图形上下文的描述策略，削弱伪影与类别的共现。</div></div></div>
+      <div class="dl-item"><span class="dl-idx">04</span><div><div class="dl-title">伪影会被削弱但仍危险</div><div class="dl-desc">缩小或变透明会降低成功率（纯图形最敏感、文本最抗），但 1/10 图大小、顶部居中即可让文本伪影达 70%。</div></div></div>
+      <div class="dl-item"><span class="dl-idx">08</span><div><div class="dl-title">攻击侧下一步</div><div class="dl-desc">挖掘流程已只需少量样本；未来可发展更高效、可扩展的伪影搜索，降低大规模评测的计算成本。</div></div></div>
+    </div>
+    <div class="verdict stagger"><b>底线：</b>伪影攻击门槛低、跨模型迁移最高 90%；现有防御只是缓解，不能把「把伪影写进提示」当作安全保证。</div>
+  </section>
+
+  <!-- ============ S10 · Closing ============ -->
+  <section class="slide s-close">
+    <div class="close-left">
+      <div class="chrome-min"><span>10 / 10</span><span>Closing</span></div>
+      <div class="manifesto stagger">
+        <div class="meta">Take-home</div>
+        <h2>贴一块<em>伪影</em><br>就能改写<br>VLM 预测</h2>
+        <div class="sub">论文把排版攻击扩展为网页伪影攻击：非匹配文本、独立图形、图形内嵌文本都能误导模型；挖掘伪影是搜索问题，防御还停在提示层。</div>
+      </div>
+      <div class="sig"><span>Web Artifact Attacks · Boston University</span><span>ICCV'25 · 2025.08</span></div>
+    </div>
+    <div class="close-right">
+      <div class="chrome-min"><span>Takeaways</span><span>03 Points</span></div>
+      <div class="takeaways stagger">
+        <div class="take-item"><div class="num">01</div><div>
+          <h3>做了什么 · 怎么做</h3>
+          <p>把攻击面从「类名匹配文本」扩到<b>非匹配文本、独立图形、图形内嵌文本</b>；从 CC12M 检索 <b>87k</b> 候选，用影响分与位置搜索筛出高影响伪影。</p>
+        </div></div>
+        <div class="take-item"><div class="num">02</div><div>
+          <h3>效果如何</h3>
+          <p>同模型多配置最高约 <b>90% ASR</b>，组合（文本 + 图形）最高达 <b>100%</b>；跨模型迁移最高 <b>90%</b>；伪影同时抬高模型对错误类的置信。</p>
+        </div></div>
+        <div class="take-item"><div class="num">03</div><div>
+          <h3>局限 · 启示</h3>
+          <p>伪影感知提示最多降 <b>15%</b>，图形攻击防御缺口最大；DataComp 清洗改善有限；需要数据策划、描述策略与跨模型防御的根本改进。</p>
+        </div></div>
+      </div>
+      <div class="foot">→ 原文：<span class="mono">arXiv:2503.13652</span> · ICCV 2025 · Proceedings of the IEEE/CVF International Conference on Computer Vision</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var canvas=document.getElementById('canvas');
+  var slides=Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dots=document.getElementById('dots');
+  var pageno=document.getElementById('pageno');
+  var cur=0,N=slides.length;
+
+  slides.forEach(function(_,i){
+    var d=document.createElement('span');
+    d.addEventListener('click',function(){go(i)});
+    dots.appendChild(d);
+  });
+
+  function fit(){
+    var ww=window.innerWidth/1280;
+    var wh=window.innerHeight/720;
+    var s=ww<wh?ww:wh;
+    s=s*0.97;
+    canvas.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  window.addEventListener('resize',fit);fit();
+
+  function go(n){
+    if(n<0||n>=N)return;
+    slides[cur].classList.remove('active');
+    cur=n;
+    slides[cur].classList.add('active');
+    Array.prototype.forEach.call(dots.children,function(d,i){d.classList.toggle('on',i===cur)});
+    pageno.textContent=('0'+(cur+1)).slice(-2)+' / '+N;
+    canvas.classList.toggle('chrome-hidden',cur===0||cur===N-1);
+  }
+  go(0);
+
+  window.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(cur+1)}
+    else if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();go(cur-1)}
+    else if(e.key==='Home'){go(0)}
+    else if(e.key==='End'){go(N-1)}
+  });
+
+  var lastWheel=0;
+  window.addEventListener('wheel',function(e){
+    var now=Date.now();
+    if(now-lastWheel<650)return;
+    if(Math.abs(e.deltaY)<12)return;
+    lastWheel=now;
+    go(e.deltaY>0?cur+1:cur-1);
+  },{passive:true});
+
+  var tx=null;
+  window.addEventListener('touchstart',function(e){tx=e.touches[0].clientY},{passive:true});
+  window.addEventListener('touchend',function(e){
+    if(tx===null)return;
+    var dy=e.changedTouches[0].clientY-tx;
+    if(Math.abs(dy)>50)go(dy<0?cur+1:cur-1);
+    tx=null;
+  },{passive:true});
+})();
+</script>
+</body>
+</html>
